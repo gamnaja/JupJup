@@ -84,22 +84,22 @@ namespace JupJup {
 
         /// <summary>Checks and creates the save folder and its partial-download folder before any tool runs.</summary>
         internal static string PrepareFolder(string folder) {
-            if (!IsFolderPath(folder)) throw new InvalidOperationException("저장 폴더를 열 수 없어. 폴더의 전체 경로를 골라줘.");
+            if (!IsFolderPath(folder)) throw new InvalidOperationException(Strings.FolderBadPath);
             try {
                 string root = Path.GetPathRoot(folder);
-                if (!Directory.Exists(root)) throw new DirectoryNotFoundException(root + " 드라이브가 연결돼 있지 않아.");
+                if (!Directory.Exists(root)) throw new DirectoryNotFoundException(Strings.DriveMissing(root));
                 Directory.CreateDirectory(folder);
                 string work = Path.Combine(folder, WorkDirName);
                 var dir = Directory.CreateDirectory(work);
                 dir.Attributes |= FileAttributes.Hidden;
                 return work;
-            } catch (IOException ex) { throw new InvalidOperationException("저장 폴더를 열 수 없어. " + ex.Message, ex); }
-              catch (UnauthorizedAccessException ex) { throw new InvalidOperationException("저장 폴더를 열 수 없어. 쓰기 권한이 없어.", ex); }
+            } catch (IOException ex) { throw new InvalidOperationException(Strings.FolderCantOpen(ex.Message), ex); }
+              catch (UnauthorizedAccessException ex) { throw new InvalidOperationException(Strings.FolderNoWrite, ex); }
         }
 
         internal static string Require(string tool) {
             string path = Tools.Find(tool);
-            if (path == null) throw new InvalidOperationException("필요한 도구(" + tool + ")가 없어. ‘도구 설치’를 눌러줘.");
+            if (path == null) throw new InvalidOperationException(Strings.ToolMissing(tool));
             return path;
         }
 
@@ -132,7 +132,7 @@ namespace JupJup {
             };
             int code = Proc.Run(ytdlp, args, work, null, handle, ct);
             if (code != 0) throw new InvalidOperationException(FailureMessage(errors, code));
-            if (finals.Count == 0) throw new InvalidOperationException("저장에 실패했어.\n완료된 파일을 확인할 수 없어.");
+            if (finals.Count == 0) throw new InvalidOperationException(Strings.SaveFailed(Strings.NoFinishedFile));
             onProgress(new Progress { Phase = "verify" });
             var result = new SaveResult();
             foreach (var staged in finals) result.Files.Add(Publish(r, staged, ffprobe, result));
@@ -141,9 +141,9 @@ namespace JupJup {
         }
 
         internal static string FailureMessage(List<string> errors, int code) {
-            if (Probe.LooksLikeLoginRequired(errors.Where(e => e.StartsWith("ERROR:", StringComparison.Ordinal)))) return "로그인 연결이 필요해. ⚙에서 연결해줘.";
-            string msg = errors.LastOrDefault(e => e.StartsWith("ERROR:", StringComparison.Ordinal)) ?? errors.LastOrDefault() ?? ("종료 코드 " + code);
-            return "저장에 실패했어.\n" + msg;
+            if (Probe.LooksLikeLoginRequired(errors.Where(e => e.StartsWith("ERROR:", StringComparison.Ordinal)))) return Strings.NeedsLogin;
+            string msg = errors.LastOrDefault(e => e.StartsWith("ERROR:", StringComparison.Ordinal)) ?? errors.LastOrDefault() ?? Strings.ExitCode(code);
+            return Strings.SaveFailed(msg);
         }
 
         internal static void TryRemoveEmpty(string dir) {
@@ -176,18 +176,18 @@ namespace JupJup {
             string ext = Path.GetExtension(staged).TrimStart('.');
             string name; var saved = new SavedFile { Kind = r.Mode };
             if (r.Mode == "audio") {
-                if (facts.AudioCodec == null) { TryDelete(staged); throw new InvalidOperationException("받은 파일에서 소리를 확인할 수 없어."); }
+                if (facts.AudioCodec == null) { TryDelete(staged); throw new InvalidOperationException(Strings.NoAudioInFile); }
                 saved.Codec = AudioLabel(facts.AudioCodec);
                 name = Naming.AudioName(r.Info.Title, r.Info.Id, saved.Codec, ext);
             } else {
                 bool needAudio = r.Info.AudioFormatId != null;
                 if (facts.VideoCodec == null || facts.Width <= 0 || (needAudio && facts.AudioCodec == null)) {
-                    TryDelete(staged); throw new InvalidOperationException("받은 파일에서 영상과 소리를 확인할 수 없어.");
+                    TryDelete(staged); throw new InvalidOperationException(Strings.NoVideoAudioInFile);
                 }
                 int edge = Math.Min(facts.Width, facts.Height);
                 if (r.Quality.Key != "best" && !r.Quality.IsCompat && edge != r.Quality.ShortEdge) {
                     TryDelete(staged);
-                    throw new InvalidOperationException("고른 화질은 " + r.Quality.ShortEdge + "p인데 받은 영상은 " + facts.Width + "x" + facts.Height + "야. 저장하지 않았어.");
+                    throw new InvalidOperationException(Strings.WrongQuality(r.Quality.ShortEdge, facts.Width, facts.Height));
                 }
                 saved.Width = facts.Width; saved.Height = facts.Height; saved.Codec = Formats.CodecLabel(facts.VideoCodec);
                 name = Naming.VideoName(r.Info.Title, r.Info.Id, facts.Width, facts.Height, saved.Codec, ext);

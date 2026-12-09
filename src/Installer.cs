@@ -11,7 +11,7 @@ namespace JupJup {
     internal static class Installer {
         public static readonly string InstallDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "JupJup");
         public const string ExeName = "JupJup.exe";
-        public const string ShortcutName = "줍줍.lnk";
+        public static string ShortcutName { get { return Strings.ShortcutFile; } }
         public const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\JupJup";
 
         public static string ExplorerPath { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"); } }
@@ -59,9 +59,9 @@ namespace JupJup {
             }
             foreach (var lnk in Shortcuts()) CreateShortcut(lnk, exe);
             using (var k = Registry.LocalMachine.CreateSubKey(UninstallKey)) {
-                k.SetValue("DisplayName", "줍줍");
+                k.SetValue("DisplayName", Strings.AppName);
                 k.SetValue("DisplayVersion", "2.0.0");
-                k.SetValue("Publisher", "줍줍");
+                k.SetValue("Publisher", Strings.AppName);
                 k.SetValue("DisplayIcon", exe + ",0");
                 k.SetValue("InstallLocation", InstallDir);
                 k.SetValue("UninstallString", UninstallCommand(exe));
@@ -90,7 +90,7 @@ namespace JupJup {
             s.TargetPath = target;
             s.WorkingDirectory = Path.GetDirectoryName(target);
             s.IconLocation = target + ",0";
-            s.Description = "링크를 붙여넣으면 영상·소리·이미지를 원본 화질로 저장";
+            s.Description = Strings.ShortcutDescription;
             s.Save();
         }
     }

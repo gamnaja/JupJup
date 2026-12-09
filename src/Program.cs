@@ -9,8 +9,8 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
-[assembly: AssemblyTitle("줍줍")]
-[assembly: AssemblyProduct("줍줍")]
+[assembly: AssemblyTitle("JupJup")]
+[assembly: AssemblyProduct("JupJup")]
 [assembly: AssemblyFileVersion("2.0.0.0")]
 [assembly: AssemblyVersion("2.0.0.0")]
 
@@ -30,12 +30,12 @@ namespace JupJup {
                 bool installed = Installer.RunningInstalled(System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName);
                 main.Window.ContentRendered += delegate { if (installed) main.CheckTools(); else main.OfferInstall(); };
                 return app.Run(main.Window);
-            } catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, "줍줍"); return 1; }
+            } catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, Strings.AppName); return 1; }
         }
 
         private static int Guarded(Func<int> action) {
             try { return action(); }
-            catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, "줍줍"); return 1; }
+            catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, Strings.AppName); return 1; }
         }
 
         // Renders screens ①–⑥ with sample data so the look can be checked without network or clicks.

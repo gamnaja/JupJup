@@ -73,7 +73,7 @@ namespace JupJup {
                 .Select(g => Option(Winner(g), false))
                 .OrderByDescending(o => o.ShortEdge).ToList();
             var top = sdr.Count > 0 ? sdr[0] : hdr[0];
-            result.Add(new QualityOption { Key = "best", Label = "최고 화질", Detail = top.ShortEdge + "p · " + top.Codec,
+            result.Add(new QualityOption { Key = "best", Label = Strings.BestQuality, Detail = top.ShortEdge + "p · " + top.Codec,
                 VideoFormatId = top.VideoFormatId, ShortEdge = top.ShortEdge, Fps = top.Fps, IsHdr = top.IsHdr, Codec = top.Codec });
             result.AddRange(sdr);
             result.AddRange(hdr);
@@ -81,7 +81,7 @@ namespace JupJup {
             if (h264.Count > 0) {
                 int edge = h264.Max(c => c.Edge);
                 var w = Winner(h264.Where(c => c.Edge == edge).OrderByDescending(c => c.Fps));
-                result.Add(new QualityOption { Key = "compat", Label = "호환용 " + edge + "p", Detail = "H.264", VideoFormatId = w.Id,
+                result.Add(new QualityOption { Key = "compat", Label = Strings.Compat(edge), Detail = "H.264", VideoFormatId = w.Id,
                     ShortEdge = edge, Fps = w.Fps, IsCompat = true, Codec = "H.264" });
             }
             return result;

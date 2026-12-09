@@ -17,7 +17,7 @@ namespace JupJup {
             var m = new Mutex(false, @"Local\JupJup-folder-" + hash);
             bool owned;
             try { owned = m.WaitOne(0); } catch (AbandonedMutexException) { owned = true; }
-            if (!owned) { m.Dispose(); throw new InvalidOperationException("다른 줍줍 창이 이 폴더에 저장하고 있어. 끝난 뒤에 다시 눌러줘."); }
+            if (!owned) { m.Dispose(); throw new InvalidOperationException(Strings.FolderBusy); }
             return new FolderLock(m);
         }
 

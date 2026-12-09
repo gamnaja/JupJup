@@ -63,9 +63,9 @@ namespace JupJup {
             }
             // Formats without sizes (direct .mp4, generic pages, audio-only sites): one automatic option.
             if (info.Qualities.Count == 0 && (formats.Count > 0 || Json.Str(d, "url") != null))
-                info.Qualities.Add(new QualityOption { Key = "best", Label = "최고 화질", Detail = "자동", Codec = "" });
+                info.Qualities.Add(new QualityOption { Key = "best", Label = Strings.BestQuality, Detail = Strings.Auto, Codec = "" });
             info.Kind = info.Qualities.Count > 0 ? LinkKind.Video : LinkKind.Error;
-            if (info.Kind == LinkKind.Error) info.Error = "이 링크에서 영상을 찾지 못했어.";
+            if (info.Kind == LinkKind.Error) info.Error = Strings.NoVideoFound;
             return info;
         }
 
@@ -100,10 +100,10 @@ namespace JupJup {
                 }
             }
             info.Items = info.Items.OrderBy(i => i.Index).ToList();
-            if (info.Items.Count == 0) { info.Kind = LinkKind.Error; info.Error = "이 링크에서 받을 수 있는 게 없어."; }
+            if (info.Items.Count == 0) { info.Kind = LinkKind.Error; info.Error = Strings.NothingToSave; }
             else info.Kind = info.Items.Any(i => i.Kind == "video") ? (info.Items.Any(i => i.Kind == "image") ? LinkKind.Mixed : LinkKind.Images) : LinkKind.Images;
             if (info.Id == null) info.Id = "post";
-            if (string.IsNullOrEmpty(info.Title)) info.Title = (info.Site ?? "게시물");
+            if (string.IsNullOrEmpty(info.Title)) info.Title = (info.Site ?? Strings.Post);
             info.ThumbnailUrl = info.Items.Select(i => i.ThumbnailUrl).FirstOrDefault();
             return info;
         }
@@ -152,9 +152,9 @@ namespace JupJup {
                 }
             }
             var fail = new LinkInfo { Kind = LinkKind.Error, Url = url, NeedsLogin = LooksLikeLoginRequired(errors) };
-            if (ytdlp == null && gallery == null) fail.Error = "필요한 도구가 없어. ‘도구 설치’를 눌러줘.";
-            else if (fail.NeedsLogin) fail.Error = "로그인 연결이 필요해. ⚙에서 연결해줘.";
-            else fail.Error = "이 링크에서 받을 수 있는 걸 찾지 못했어." + (errors.Count > 0 ? "\n" + errors[errors.Count - 1] : "");
+            if (ytdlp == null && gallery == null) fail.Error = Strings.ToolsMissing;
+            else if (fail.NeedsLogin) fail.Error = Strings.NeedsLogin;
+            else fail.Error = Strings.NothingFound + (errors.Count > 0 ? "\n" + errors[errors.Count - 1] : "");
             return fail;
         }
     }

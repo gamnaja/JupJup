@@ -54,7 +54,7 @@ namespace JupJup {
             try {
                 string dir = SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, IntPtr.Zero, out value) == 0
                     ? Marshal.PtrToStringUni(value) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-                return Path.Combine(dir, "영상 백업");
+                return Path.Combine(dir, Strings.DefaultFolderName);
             } finally { if (value != IntPtr.Zero) Marshal.FreeCoTaskMem(value); }
         }
     }

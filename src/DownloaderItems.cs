@@ -25,7 +25,7 @@ namespace JupJup {
 
         private static SaveResult SaveItems(SaveRequest r, string work, Action<Progress> onProgress, CancellationToken ct) {
             var selected = r.Info.Items.Where(i => i.Selected).ToList();
-            if (selected.Count == 0) throw new InvalidOperationException("고른 항목이 없어.");
+            if (selected.Count == 0) throw new InvalidOperationException(Strings.NothingSelected);
             var result = new SaveResult();
             string postId = r.Info.Id ?? "post";
             if (Probe.IsDirectImage(r.Info.Url)) {
@@ -46,14 +46,14 @@ namespace JupJup {
                     line => { if (line.Trim().Length > 0) onProgress(new Progress { Phase = "download", Percent = Math.Min(99, 100.0 * Interlocked.Increment(ref seen) / selected.Count) }); },
                     line => { lock (errors) { if (errors.Count == 5) errors.RemoveAt(0); errors.Add(line); } }, ct);
                 if (code != 0 && !selected.Any(i => File.Exists(Staged(work, i)))) {
-                    if (Probe.LooksLikeLoginRequired(errors)) throw new InvalidOperationException("로그인 연결이 필요해. ⚙에서 연결해줘.");
-                    throw new InvalidOperationException("저장에 실패했어.\n" + (errors.LastOrDefault() ?? "종료 코드 " + code));
+                    if (Probe.LooksLikeLoginRequired(errors)) throw new InvalidOperationException(Strings.NeedsLogin);
+                    throw new InvalidOperationException(Strings.SaveFailed(errors.LastOrDefault() ?? Strings.ExitCode(code)));
                 }
                 foreach (var item in selected) {
                     string staged = Staged(work, item);
                     if (File.Exists(staged)) result.Files.Add(PublishItem(r, item, staged, result));
                 }
-                if (result.Files.Count == 0) throw new InvalidOperationException("저장에 실패했어.\n받은 파일을 찾지 못했어.");
+                if (result.Files.Count == 0) throw new InvalidOperationException(Strings.SaveFailed(Strings.NoReceivedFile));
             }
             TryRemoveEmpty(work);
             return result;
