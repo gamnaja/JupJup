@@ -10,9 +10,9 @@ namespace JupJup {
     internal static partial class Downloader {
         public static string ItemsSummary(SaveResult r) {
             int videos = r.Files.Count(f => f.Kind == "video"), images = r.Files.Count(f => f.Kind == "image");
-            if (videos == 0) return "이미지 " + images + "장";
-            if (images == 0) return "영상 " + videos + "개";
-            return r.Files.Count + "개 · 영상 " + videos + " · 이미지 " + images;
+            if (videos == 0) return Strings.Images(images);
+            if (images == 0) return Strings.Videos(videos);
+            return Strings.Mixed(r.Files.Count, videos, images);
         }
 
         public static List<string> GalleryArgs(SaveRequest r, string work) {

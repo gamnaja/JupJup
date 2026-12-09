@@ -8,8 +8,8 @@ namespace JupJup {
     /// <summary>User-facing copy that depends on state.</summary>
     internal static class UiText {
         public static string SaveButton(UiState s, int selectedCount, bool mixed) {
-            if (s != UiState.Items || selectedCount <= 0) return "줍기";
-            return selectedCount + (mixed ? "개 줍기" : "장 줍기");
+            if (s != UiState.Items || selectedCount <= 0) return Strings.Save;
+            return Strings.SaveItems(selectedCount, mixed);
         }
 
         public static string Size(long bytes) {
@@ -20,16 +20,16 @@ namespace JupJup {
 
         public static string Done(SaveResult r, string mode) {
             string text;
-            if (mode == "items") text = "주웠어! · " + Downloader.ItemsSummary(r);
+            if (mode == "items") text = Strings.Saved + " · " + Downloader.ItemsSummary(r);
             else {
                 var f = r.Files[0];
                 long total = r.Files.Sum(x => x.Bytes);
                 text = mode == "audio"
-                    ? "주웠어! · " + f.Codec + " · " + Size(total)
-                    : "주웠어! · " + Math.Min(f.Width, f.Height) + "p " + f.Codec + " · " + Size(total);
-                if (r.QualityFellBack && mode == "video") text += "\n기억한 화질이 없어서 " + Math.Min(f.Width, f.Height) + "p로 받았어.";
+                    ? Strings.Saved + " · " + f.Codec + " · " + Size(total)
+                    : Strings.Saved + " · " + Math.Min(f.Width, f.Height) + "p " + f.Codec + " · " + Size(total);
+                if (r.QualityFellBack && mode == "video") text += "\n" + Strings.FellBack(Math.Min(f.Width, f.Height));
             }
-            if (r.IndexFailed) text += "\n기록 파일(.jupjup-index.json)은 남기지 못했어.";
+            if (r.IndexFailed) text += "\n" + Strings.IndexFailed;
             return text;
         }
     }
