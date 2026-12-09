@@ -20,7 +20,13 @@ namespace JupJup {
         private static int Main(string[] args) {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
-            if (args.Length == 2 && args[0] == "--screenshot") return Screenshots(args[1]);
+            if ((args.Length == 2 || args.Length == 4) && args[0] == "--screenshot") {
+                if (args.Length == 4) {
+                    if (args[2] != "--lang" || (args[3] != "ko" && args[3] != "en")) { MessageBox.Show("--screenshot <dir> [--lang ko|en]", "JupJup"); return 2; }
+                    Strings.Korean = args[3] == "ko";
+                }
+                return Screenshots(args[1]);
+            }
             if (args.Length == 1 && args[0] == "--install") return Guarded(Installer.Install);
             if (args.Length == 1 && args[0] == "--uninstall") return Guarded(Installer.Uninstall);
             var app = new Application();

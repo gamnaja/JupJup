@@ -42,6 +42,24 @@ namespace JupJup {
 
         private T Get<T>(string name) where T : class { return Window.FindName(name) as T; }
 
+        /// <summary>The XAML carries no words; everything the user reads comes from Strings.</summary>
+        private void Localize() {
+            Window.Title = Strings.AppName;
+            Get<TextBlock>("AppTitle").Text = Strings.AppName;
+            Get<Button>("CloseBtn").ToolTip = Strings.Close;
+            Get<Button>("GearBtn").ToolTip = Strings.LoginConnect;
+            Get<Button>("PasteBtn").Content = Strings.Paste;
+            placeholder.Text = Strings.LinkPlaceholder;
+            AutomationNameOf(url, Strings.Link);
+            found.ToolTip = Strings.ClickToChangeLink;
+            modeVideo.Content = Strings.ModeVideo;
+            modeAudio.Content = Strings.ModeAudio;
+            AutomationNameOf(choice, Strings.Quality);
+            Get<Button>("SelectAll").Content = Strings.SelectAll;
+            Get<Button>("CancelBtn").Content = Strings.Cancel;
+            saveBtn.Content = Strings.Save;
+        }
+
         public MainWindow(Settings settings) {
             this.settings = settings;
             using (var xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("ui.xaml"))
@@ -55,6 +73,7 @@ namespace JupJup {
             modeVideo = Get<RadioButton>("ModeVideo"); modeAudio = Get<RadioButton>("ModeAudio");
             itemsPanel = Get<WrapPanel>("ItemsPanel"); messageActions = Get<WrapPanel>("MessageActions");
             bar = Get<ProgressBar>("Bar"); saveBtn = Get<Button>("SaveBtn");
+            Localize();
 
             debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
             debounce.Tick += delegate { debounce.Stop(); StartLookup(); };
@@ -86,7 +105,7 @@ namespace JupJup {
                 if (state == UiState.Saving && saveCts != null) saveCts.Cancel(); else Window.Close();
             };
             Window.Closing += (s, e) => {
-                if (state == UiState.Saving) { e.Cancel = true; ShowMessage("작업을 끝내려면 ‘취소’를 눌러줘.", "!", "#5B6CFF"); }
+                if (state == UiState.Saving) { e.Cancel = true; ShowMessage(Strings.PressCancelToStop, "!", "#5B6CFF"); }
             };
             // No clipboard autofill: the link is pasted only on purpose (button or Ctrl+V). Focus the box so Ctrl+V works at once.
             Window.Loaded += delegate { url.Focus(); };
@@ -104,7 +123,7 @@ namespace JupJup {
         private void UpdateFolderLabel() {
             string name = Path.GetFileName((settings.Folder ?? "").TrimEnd('\\'));
             if (string.IsNullOrEmpty(name)) name = settings.Folder;
-            folderText.Text = "📁 저장 위치: " + name + " ▾";
+            folderText.Text = Strings.SaveTo(name);
             Get<Button>("FolderBtn").ToolTip = settings.Folder;
         }
         private void SetVisible(FrameworkElement e, bool v) { e.Visibility = v ? Visibility.Visible : Visibility.Collapsed; }
@@ -145,11 +164,11 @@ namespace JupJup {
         private void PasteFromClipboard() {
             try {
                 string text = Clipboard.ContainsText() ? Clipboard.GetText().Trim() : "";
-                if (!IsLink(text)) { ShowMessage("복사한 링크가 없어. http 또는 https 링크를 복사해줘.", "!", "#C0392B"); return; }
+                if (!IsLink(text)) { ShowMessage(Strings.NoLinkCopied, "!", "#C0392B"); return; }
                 suppressUrlChange = true; url.Text = text; suppressUrlChange = false;
                 url.CaretIndex = url.Text.Length;
                 StartLookup();
-            } catch (ExternalException) { ShowMessage("클립보드를 열 수 없어. 다시 눌러줘.", "!", "#C0392B"); }
+            } catch (ExternalException) { ShowMessage(Strings.ClipboardBusy, "!", "#C0392B"); }
         }
 
         private void EditLink() {
@@ -165,7 +184,7 @@ namespace JupJup {
             if (lookupCts != null) lookupCts.Cancel();
             var cts = new CancellationTokenSource(); lookupCts = cts;
             SetState(UiState.LookingUp);
-            bar.IsIndeterminate = true; progressText.Text = "링크를 확인하고 있어…";
+            bar.IsIndeterminate = true; progressText.Text = Strings.CheckingLink;
             LinkInfo result;
             try { result = await Task.Run(() => Probe.Lookup(link, settings.Cookies(), cts.Token)); }
             catch (OperationCanceledException) { return; }
@@ -180,9 +199,9 @@ namespace JupJup {
             if (result.Kind == LinkKind.Error) {
                 SetState(UiState.Error);
                 var actions = new List<Button>();
-                if (result.NeedsLogin) actions.Add(Action("로그인 연결", OpenCookieDialog, true));
-                if (Tools.Missing().Count > 0) actions.Add(Action("도구 설치", InstallTools, true));
-                ShowMessage(result.Error ?? "확인이 필요해.", "!", "#C0392B", actions.ToArray());
+                if (result.NeedsLogin) actions.Add(Action(Strings.LoginConnect, OpenCookieDialog, true));
+                if (Tools.Missing().Count > 0) actions.Add(Action(Strings.InstallTools, InstallTools, true));
+                ShowMessage(result.Error ?? Strings.NeedsAttention, "!", "#C0392B", actions.ToArray());
                 return;
             }
             foundTitle.Text = result.Title ?? result.Url;
@@ -217,16 +236,16 @@ namespace JupJup {
                     if (q == picked) choice.SelectedItem = item;
                 }
                 fellBack = fb;
-                AutomationNameOf(choice, "화질");
+                AutomationNameOf(choice, Strings.Quality);
             } else {
                 string codec = AudioCodecLabel(info.AudioCodec);
                 var opts = new[] {
-                    new ChoiceItem { Key = "mp3", Label = "MP3", Detail = "어디서나 재생" },
-                    new ChoiceItem { Key = "wav", Label = "WAV", Detail = "무손실 · 용량 큼" },
-                    new ChoiceItem { Key = "original", Label = "원본 그대로", Detail = (codec.Length > 0 ? codec + " · " : "") + "변환 없음" } };
+                    new ChoiceItem { Key = "mp3", Label = "MP3", Detail = Strings.Mp3Detail },
+                    new ChoiceItem { Key = "wav", Label = "WAV", Detail = Strings.WavDetail },
+                    new ChoiceItem { Key = "original", Label = Strings.Original, Detail = (codec.Length > 0 ? codec + " · " : "") + Strings.NoConversion } };
                 foreach (var o in opts) choice.Items.Add(o);
                 choice.SelectedItem = opts.FirstOrDefault(o => o.Key == settings.AudioFormat) ?? opts[0];
-                AutomationNameOf(choice, "소리 형식");
+                AutomationNameOf(choice, Strings.AudioFormat);
             }
             SetState(s);
         }
@@ -245,8 +264,8 @@ namespace JupJup {
         private void ShowItems() {
             itemsPanel.Children.Clear();
             int v = info.Items.Count(i => i.Kind == "video"), im = info.Items.Count - v;
-            string kinds = v > 0 && im > 0 ? "영상 " + v + " · 이미지 " + im : v > 0 ? "영상 " + v + "개" : "이미지 " + im + "장";
-            itemsHeader.Text = (info.Site ?? "게시물") + " · 게시물 (" + kinds + ")";
+            string kinds = Strings.PostKinds(v, im);
+            itemsHeader.Text = Strings.PostHeader(info.Site, kinds);
             foreach (var item in info.Items) itemsPanel.Children.Add(ItemTile(item));
             SetState(UiState.Items);
         }
@@ -270,7 +289,7 @@ namespace JupJup {
             };
             paint();
             tile.MouseLeftButtonUp += delegate { item.Selected = !item.Selected; paint(); SetState(UiState.Items); };
-            tile.ToolTip = (item.Kind == "video" ? "영상 " : "이미지 ") + item.Index;
+            tile.ToolTip = Strings.ItemTip(item.Kind == "video", item.Index);
             return tile;
         }
 
@@ -302,7 +321,7 @@ namespace JupJup {
             bool usedFallback = fellBack && mode == "video";
             var cts = new CancellationTokenSource(); saveCts = cts;
             SetState(UiState.Saving);
-            bar.IsIndeterminate = true; bar.Value = 0; progressText.Text = "준비하고 있어…";
+            bar.IsIndeterminate = true; bar.Value = 0; progressText.Text = Strings.Preparing;
             try {
                 var result = await Task.Run(() => Downloader.Save(req, p => Window.Dispatcher.BeginInvoke(new Action(() => OnProgress(p))), cts.Token));
                 result.QualityFellBack = usedFallback;
@@ -314,16 +333,16 @@ namespace JupJup {
                 SetState(UiState.Done);
                 foundTitle.Text = info.Title;
                 ShowMessage(UiText.Done(result, mode), "✓", "#2E9B5F",
-                    Action("파일 위치 열기", RevealSaved, false), Action("새 링크", NewLink, true));
+                    Action(Strings.OpenFileLocation, RevealSaved, false), Action(Strings.NewLink, NewLink, true));
             } catch (OperationCanceledException) {
                 SetState(info.Kind == LinkKind.Video ? (mode == "audio" ? UiState.Audio : UiState.Video) : UiState.Items);
-                ShowMessage("저장을 취소했어. 다시 누르면 이어서 받아.", "■", "#666A7A");
+                ShowMessage(Strings.SaveCancelled, "■", "#666A7A");
             } catch (Exception ex) {
                 SetState(info.Kind == LinkKind.Video ? (mode == "audio" ? UiState.Audio : UiState.Video) : UiState.Items);
                 string msg = ex.GetBaseException().Message;
                 var actions = new List<Button>();
-                if (msg.StartsWith("로그인 연결", StringComparison.Ordinal)) actions.Add(Action("로그인 연결", OpenCookieDialog, true));
-                if (msg.StartsWith("필요한 도구", StringComparison.Ordinal)) actions.Add(Action("도구 설치", InstallTools, true));
+                if (msg == Strings.NeedsLogin) actions.Add(Action(Strings.LoginConnect, OpenCookieDialog, true));
+                if (msg.EndsWith(Strings.ClickInstallTools, StringComparison.Ordinal)) actions.Add(Action(Strings.InstallTools, InstallTools, true));
                 ShowMessage(msg, "!", "#C0392B", actions.ToArray());
             } finally { saveCts = null; cts.Dispose(); }
         }
@@ -334,11 +353,11 @@ namespace JupJup {
                 bar.IsIndeterminate = false; bar.Value = p.Percent;
                 string t = p.Percent.ToString("0") + "%";
                 if (p.Speed != null) t += " · " + p.Speed;
-                if (p.Eta != null) t += " · 남은 시간 " + p.Eta;
+                if (p.Eta != null) t += Strings.TimeLeft(p.Eta);
                 progressText.Text = t;
             } else {
                 bar.IsIndeterminate = true;
-                progressText.Text = p.Phase == "process" ? "파일을 정리하고 있어…" : p.Phase == "verify" ? "받은 파일을 확인하고 있어…" : "받고 있어…";
+                progressText.Text = p.Phase == "process" ? Strings.Tidying : p.Phase == "verify" ? Strings.Verifying : Strings.Downloading;
             }
         }
 
@@ -360,7 +379,7 @@ namespace JupJup {
         // ---------- folder / login / tools ----------
         private void PickFolder() {
             using (var picker = new Forms.FolderBrowserDialog()) {
-                picker.Description = "저장할 폴더를 골라줘.";
+                picker.Description = Strings.PickFolder;
                 if (Directory.Exists(settings.Folder)) picker.SelectedPath = settings.Folder;
                 if (picker.ShowDialog(new Owner(Window)) == Forms.DialogResult.OK) {
                     settings.Folder = picker.SelectedPath;
@@ -382,36 +401,36 @@ namespace JupJup {
 
         private async void InstallTools() {
             SetState(UiState.NeedsTools);
-            ShowMessage("도구를 설치하고 있어. 열린 설치 창에서 진행해줘.", "…", "#5B6CFF");
+            ShowMessage(Strings.InstallingTools, "…", "#5B6CFF");
             int code;
             try { code = await Task.Run(() => Tools.InstallMissing()); }
-            catch (Exception ex) { ShowMessage("도구 설치를 시작하지 못했어.\n" + ex.GetBaseException().Message, "!", "#C0392B", Action("다시 설치", InstallTools, true)); return; }
-            if (code == 0) { ShowMessage("도구 설치 완료!", "✓", "#2E9B5F"); if (IsLink(url.Text.Trim())) StartLookup(); else SetState(UiState.Empty); }
-            else ShowMessage("설치 창의 메시지를 확인해줘. 설치 후에도 안 되면 앱을 다시 열어줘.", "!", "#C0392B", Action("다시 설치", InstallTools, true));
+            catch (Exception ex) { ShowMessage(Strings.ToolInstallFailed(ex.GetBaseException().Message), "!", "#C0392B", Action(Strings.Retry, InstallTools, true)); return; }
+            if (code == 0) { ShowMessage(Strings.ToolsInstalled, "✓", "#2E9B5F"); if (IsLink(url.Text.Trim())) StartLookup(); else SetState(UiState.Empty); }
+            else ShowMessage(Strings.CheckInstaller, "!", "#C0392B", Action(Strings.Retry, InstallTools, true));
         }
 
         public void CheckTools() {
             var missing = Tools.Missing();
             if (missing.Count == 0) return;
             SetState(UiState.NeedsTools);
-            ShowMessage("필요한 도구가 없어: " + string.Join(", ", missing), "!", "#C0392B", Action("도구 설치", InstallTools, true));
+            ShowMessage(Strings.ToolsMissingList(string.Join(", ", missing)), "!", "#C0392B", Action(Strings.InstallTools, InstallTools, true));
         }
 
         public void OfferInstall() {
             SetState(UiState.Install);
-            ShowMessage("줍줍을 설치할게. C:\\Program Files\\JupJup에 들어가고 바탕화면에 바로가기가 생겨.", "↓", "#5B6CFF",
-                Action("그냥 실행", () => { SetState(UiState.Empty); CheckTools(); }, false),
-                Action("설치하기", RunInstall, true));
+            ShowMessage(Strings.InstallOffer, "↓", "#5B6CFF",
+                Action(Strings.JustRun, () => { SetState(UiState.Empty); CheckTools(); }, false),
+                Action(Strings.Install, RunInstall, true));
         }
 
         private async void RunInstall() {
-            ShowMessage("설치하고 있어. 권한 확인 창이 뜨면 ‘예’를 눌러줘.", "…", "#5B6CFF");
+            ShowMessage(Strings.Installing, "…", "#5B6CFF");
             int code;
             try { code = await Task.Run(() => Installer.Install()); }
-            catch (Exception ex) { ShowMessage("설치에 실패했어.\n" + ex.GetBaseException().Message, "!", "#C0392B", Action("다시 설치", RunInstall, true)); return; }
+            catch (Exception ex) { ShowMessage(Strings.InstallFailed(ex.GetBaseException().Message), "!", "#C0392B", Action(Strings.Retry, RunInstall, true)); return; }
             if (code == 0) Window.Close();   // the installed copy has been started
-            else ShowMessage("설치하지 않았어. 권한 확인 창에서 ‘예’를 눌러야 해.", "!", "#C0392B",
-                Action("그냥 실행", () => { SetState(UiState.Empty); CheckTools(); }, false), Action("다시 설치", RunInstall, true));
+            else ShowMessage(Strings.InstallDeclined, "!", "#C0392B",
+                Action(Strings.JustRun, () => { SetState(UiState.Empty); CheckTools(); }, false), Action(Strings.Retry, RunInstall, true));
         }
 
         private void TrySaveSettings() {
@@ -421,10 +440,10 @@ namespace JupJup {
         // ---------- screenshots for visual checks (--screenshot) ----------
         internal void Demo(int n) {
             var q = new List<QualityOption> {
-                new QualityOption { Key = "best", Label = "최고 화질", Detail = "2160p · AV1", VideoFormatId = "1", ShortEdge = 2160 },
+                new QualityOption { Key = "best", Label = Strings.BestQuality, Detail = "2160p · AV1", VideoFormatId = "1", ShortEdge = 2160 },
                 new QualityOption { Key = "1440", Label = "1440p", Detail = "VP9", ShortEdge = 1440 },
                 new QualityOption { Key = "1080-60", Label = "1080p 60", Detail = "AV1", ShortEdge = 1080, Fps = 60 },
-                new QualityOption { Key = "compat", Label = "호환용 1080p", Detail = "H.264", ShortEdge = 1080, IsCompat = true } };
+                new QualityOption { Key = "compat", Label = Strings.Compat(1080), Detail = "H.264", ShortEdge = 1080, IsCompat = true } };
             var video = new LinkInfo { Kind = LinkKind.Video, Url = "https://youtu.be/x", Title = "Sample video", Qualities = q, AudioCodec = "opus" };
             switch (n) {
                 case 7: OfferInstall(); break;
@@ -432,7 +451,7 @@ namespace JupJup {
                 case 2: modeVideo.IsChecked = true; ShowInfo(video); break;
                 case 3: modeAudio.IsChecked = true; ShowInfo(video); break;
                 case 4:
-                    var post = new LinkInfo { Kind = LinkKind.Images, Url = "https://instagram.com/p/x", Site = "instagram", Title = "게시물" };
+                    var post = new LinkInfo { Kind = LinkKind.Images, Url = "https://instagram.com/p/x", Site = "instagram", Title = Strings.Post };
                     for (int i = 1; i <= 3; i++) post.Items.Add(new MediaItem { Kind = "image", Index = i });
                     ShowInfo(post); break;
                 case 5:
@@ -441,7 +460,7 @@ namespace JupJup {
                 case 6:
                     info = video; foundTitle.Text = video.Title; SetState(UiState.Done);
                     var r = new SaveResult(); r.Files.Add(new SavedFile { Kind = "video", Width = 3840, Height = 2160, Codec = "AV1", Bytes = 432013312 });
-                    ShowMessage(UiText.Done(r, "video"), "✓", "#2E9B5F", Action("파일 위치 열기", RevealSaved, false), Action("새 링크", NewLink, true)); break;
+                    ShowMessage(UiText.Done(r, "video"), "✓", "#2E9B5F", Action(Strings.OpenFileLocation, RevealSaved, false), Action(Strings.NewLink, NewLink, true)); break;
             }
         }
     }
