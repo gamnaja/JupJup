@@ -1,0 +1,13 @@
+{
+  "id": "short123456",
+  "title": "vertical short fixture",
+  "duration": 31,
+  "thumbnail": "https://i.ytimg.com/vi/short123456/oardefault.jpg",
+  "formats": [
+    { "format_id": "251", "vcodec": "none", "acodec": "opus", "width": null, "height": null, "fps": null, "tbr": 130.1, "abr": 130.1, "dynamic_range": null, "has_drm": false, "ext": "webm" },
+    { "format_id": "140", "vcodec": "none", "acodec": "mp4a.40.2", "width": null, "height": null, "fps": null, "tbr": 129.5, "abr": 129.5, "dynamic_range": null, "has_drm": false, "ext": "m4a" },
+    { "format_id": "137", "vcodec": "avc1.640028", "acodec": "none", "width": 1080, "height": 1920, "fps": 30, "tbr": 2900.0, "abr": null, "dynamic_range": "SDR", "has_drm": false, "ext": "mp4" },
+    { "format_id": "248", "vcodec": "vp9", "acodec": "none", "width": 1080, "height": 1920, "fps": 30, "tbr": 2400.0, "abr": null, "dynamic_range": "SDR", "has_drm": false, "ext": "webm" },
+    { "format_id": "136", "vcodec": "avc1.4d401f", "acodec": "none", "width": 720, "height": 1280, "fps": 30, "tbr": 1500.0, "abr": null, "dynamic_range": "SDR", "has_drm": false, "ext": "mp4" }
+  ]
+}
