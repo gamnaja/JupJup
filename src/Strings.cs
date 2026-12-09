@@ -67,6 +67,7 @@ namespace JupJup {
 
         // ---- install and names ----
         public static string ShortcutFile { get { return AppName + ".lnk"; } }
+        public static readonly string[] AllShortcutFiles = { "줍줍.lnk", "JupJup.lnk" };
         public static string ShortcutDescription {
             get { return T("링크를 붙여넣으면 영상·소리·이미지를 원본 화질로 저장", "Paste a link to save video, audio or images at original quality"); }
         }

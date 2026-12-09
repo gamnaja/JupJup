@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Security.Principal;
 using Microsoft.Win32;
 
@@ -26,11 +27,16 @@ namespace JupJup {
 
         public static string UninstallCommand(string exe) { return Proc.Quote(exe) + " --uninstall"; }
 
-        private static List<string> Shortcuts() {
-            return new List<string> {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), ShortcutName),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), ShortcutName) };
+        public const string Version = "2.1.0";
+
+        /// <summary>Desktop and Start-menu shortcuts. all = both language names, so a language switch leaves nothing behind.</summary>
+        public static List<string> ShortcutPaths(bool all) {
+            var names = all ? Strings.AllShortcutFiles : new[] { ShortcutName };
+            var dirs = new[] { Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.Programs) };
+            return dirs.SelectMany(d => names.Select(n => Path.Combine(d, n))).ToList();
         }
+
+        private static void DeleteQuietly(string file) { try { if (File.Exists(file)) File.Delete(file); } catch (Exception) { } }
 
         public static bool IsAdmin() {
             using (var id = WindowsIdentity.GetCurrent()) return new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator);
@@ -57,10 +63,12 @@ namespace JupJup {
                 }
                 File.Copy(self, exe, true);
             }
-            foreach (var lnk in Shortcuts()) CreateShortcut(lnk, exe);
+            var mine = ShortcutPaths(false);
+            foreach (var lnk in ShortcutPaths(true).Except(mine)) DeleteQuietly(lnk);
+            foreach (var lnk in mine) CreateShortcut(lnk, exe);
             using (var k = Registry.LocalMachine.CreateSubKey(UninstallKey)) {
                 k.SetValue("DisplayName", Strings.AppName);
-                k.SetValue("DisplayVersion", "2.0.0");
+                k.SetValue("DisplayVersion", Version);
                 k.SetValue("Publisher", Strings.AppName);
                 k.SetValue("DisplayIcon", exe + ",0");
                 k.SetValue("InstallLocation", InstallDir);
@@ -75,7 +83,7 @@ namespace JupJup {
 
         public static int Uninstall() {
             if (!IsAdmin()) return RunElevated("--uninstall") ? 0 : 1;
-            foreach (var lnk in Shortcuts()) { try { if (File.Exists(lnk)) File.Delete(lnk); } catch (Exception) { } }
+            foreach (var lnk in ShortcutPaths(true)) DeleteQuietly(lnk);
             Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, false);
             // The running exe cannot delete its own folder; a detached cmd does it after we exit.
             Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c ping -n 3 127.0.0.1 >nul & rd /s /q " + Proc.Quote(InstallDir))
