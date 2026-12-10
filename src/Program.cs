@@ -23,13 +23,14 @@ namespace JupJup {
             if ((args.Length == 2 || args.Length == 4) && args[0] == "--screenshot") {
                 if (args.Length == 4) {
                     if (args[2] != "--lang" || (args[3] != "ko" && args[3] != "en")) { MessageBox.Show("--screenshot <dir> [--lang ko|en]", "JupJup"); return 2; }
-                    Strings.Korean = args[3] == "ko";
+                    Strings.Apply(args[3]);
                 }
                 return Screenshots(args[1]);
             }
             var app = new Application();
             try {
-                var settings = Settings.Load(Settings.KeyPath);
+                var settings = Settings.Load(Settings.DefaultPath);
+                Strings.Apply(settings.Language);
                 var main = new MainWindow(settings);
                 main.Window.ContentRendered += delegate { main.CheckTools(); };
                 return app.Run(main.Window);
@@ -43,7 +44,7 @@ namespace JupJup {
             app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             try {
             for (int n = 1; n <= 7; n++) {
-                var m = new MainWindow(new Settings { Folder = Settings.DefaultFolder() });
+                var m = new MainWindow(new Settings { Folder = @"D:\Videos" });
                 m.Window.ShowActivated = false; m.Window.Left = -3000; m.Window.Show();
                 m.Demo(n);
                 m.Window.UpdateLayout();

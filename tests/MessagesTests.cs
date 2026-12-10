@@ -29,14 +29,34 @@ namespace JupJup.Tests {
             });
         }
 
-        public static void Messages_Korean_Unchanged() {
+        public static void Messages_Korean_Polite() {
             Lang.With(true, () => {
                 var s = Samples();
-                Check.Equal("저장 폴더를 열 수 없어. 폴더의 전체 경로를 골라줘.", s[0], "folder");
-                Check.Equal("필요한 도구(no-such-tool-xyz)가 없어. ‘도구 설치’를 눌러줘.", s[1], "tool");
-                Check.Equal("로그인 연결이 필요해. ⚙에서 연결해줘.", s[2], "login");
-                Check.Equal("저장에 실패했어.\n종료 코드 3", s[3], "exit code");
+                Check.Equal("저장 폴더를 열 수 없어요. 폴더의 전체 경로를 골라 주세요.", s[0], "folder");
+                Check.Equal("필요한 도구(no-such-tool-xyz)가 없어요. ‘도구 설치’를 눌러 주세요.", s[1], "tool");
+                Check.Equal("저장하지 못했어요.\n종료 코드 3", s[3], "exit code");
             });
+        }
+
+        public static void Messages_Blocked_Exact() {
+            var private1 = new List<string> { "ERROR: [youtube] X: Private video. Sign in if you've been granted access to this video" };
+            Lang.With(true, () => {
+                Check.Equal("유튜브가 이 영상을 내주지 않았어요. 비공개·연령 제한·멤버십 영상은 받을 수 없어요. 아니라면 잠시 뒤에 다시 해 주세요.", Strings.Blocked, "ko text");
+                Check.Equal(Strings.Blocked, Downloader.FailureMessage(private1, 1), "ko from save");
+            });
+            Lang.With(false, () => {
+                Check.Equal("YouTube didn't give us this video. Private, age-restricted and members-only videos can't be saved. Otherwise, try again in a little while.", Strings.Blocked, "en text");
+                Check.Equal(Strings.Blocked, Downloader.FailureMessage(private1, 1), "en from save");
+            });
+        }
+
+        public static void Strings_KoreanCopy_HasNoBanmal() {
+            // Polite 해요체 throughout: no sentence ends in the old casual forms.
+            var casual = new Regex(@"(없어|해줘|눌러줘|골라줘|받았어|했어|있어|못했어|않았어|야|아)[.!]");
+            var hits = new List<string>();
+            foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine("src", "Strings.cs"), Encoding.UTF8), "T\\(\"((?:[^\"\\\\]|\\\\.)*)\""))
+                if (casual.IsMatch(m.Groups[1].Value)) hits.Add(m.Groups[1].Value);
+            Check.True(hits.Count == 0, "casual Korean copy:\n" + string.Join("\n", hits));
         }
 
         public static void Source_NoRemovedFeatures() {

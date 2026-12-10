@@ -56,7 +56,7 @@ namespace JupJup {
             modeAudio.Content = Strings.ModeAudio;
             AutomationNameOf(choice, Strings.Quality);
             Get<Button>("CancelBtn").Content = Strings.Cancel;
-            saveBtn.Content = Strings.Save;
+            saveBtn.Content = Strings.Download;
         }
 
         public MainWindow(Settings settings) {
@@ -357,7 +357,7 @@ namespace JupJup {
         }
 
         private void TrySaveSettings() {
-            try { settings.Save(Settings.KeyPath); } catch (Exception) { /* settings are a convenience */ }
+            try { settings.Save(Settings.DefaultPath); } catch (Exception) { /* settings are a convenience */ }
         }
 
         // ---------- screenshots for visual checks (--screenshot) ----------

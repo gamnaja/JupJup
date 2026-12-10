@@ -17,7 +17,7 @@ namespace JupJup.Tests {
                     Exception seen = null;
                     var t = new Thread(() => { try { FolderLock.Acquire(d.ToUpperInvariant() + "\\").Dispose(); } catch (Exception ex) { seen = ex; } });
                     t.Start(); t.Join();
-                    Check.True(seen is InvalidOperationException && seen.Message.Contains("다른 줍줍 창"), "second holder refused: " + seen);
+                    Check.True(seen is InvalidOperationException && seen.Message == Strings.FolderBusy, "second holder refused: " + seen);
                 }
                 Exception after = null;
                 var t2 = new Thread(() => { try { FolderLock.Acquire(d).Dispose(); } catch (Exception ex) { after = ex; } });

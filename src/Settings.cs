@@ -1,53 +1,53 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Runtime.InteropServices;
+using System.Text;
 using System.Web.Script.Serialization;
-using Microsoft.Win32;
 
 namespace JupJup {
-    /// <summary>User preferences in HKCU\Software\JupJup.</summary>
+    /// <summary>User preferences in %APPDATA%\JupJup\settings.json. Nothing is written next to the exe or into the save folder.</summary>
     internal sealed class Settings {
-        public const string KeyPath = @"HKEY_CURRENT_USER\Software\JupJup";
+        public static string DefaultPath {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "JupJup", "settings.json"); }
+        }
 
-        public string Folder;
-        public string Mode = "video";
+        public string Folder;              // null until the user picks one
+        public string Mode = "video";      // video | audio
         public string QualityKey = "best";
-        public string AudioFormat = "mp3";
+        public string AudioFormat = "mp3"; // mp3 | wav | original
+        public string Language = "auto";   // auto | ko | en
 
-        public static Settings Load(string keyPath) {
-            string folder = Get(keyPath, "Folder");
-            if (folder == null) return new Settings { Folder = DefaultFolder() };
-            return new Settings {
-                Folder = folder,
-                Mode = Get(keyPath, "Mode") == "audio" ? "audio" : "video",
-                QualityKey = Get(keyPath, "Quality") ?? "best",
-                AudioFormat = Get(keyPath, "AudioFormat") ?? "mp3"
-            };
-        }
-
-        public void Save(string keyPath) {
-            Registry.SetValue(keyPath, "Folder", Folder ?? "");
-            Registry.SetValue(keyPath, "Mode", Mode ?? "video");
-            Registry.SetValue(keyPath, "Quality", QualityKey ?? "best");
-            Registry.SetValue(keyPath, "AudioFormat", AudioFormat ?? "mp3");
-        }
-
-        private static string Get(string keyPath, string name) {
+        public static Settings Load(string path) {
+            var s = new Settings();
+            Dictionary<string, object> d = null;
             try {
-                var v = Registry.GetValue(keyPath, name, null) as string;
-                return string.IsNullOrEmpty(v) ? null : v;
-            } catch (Exception) { return null; }
+                if (File.Exists(path)) d = new JavaScriptSerializer().DeserializeObject(File.ReadAllText(path, Encoding.UTF8)) as Dictionary<string, object>;
+            } catch (Exception) { d = null; }   // unreadable or broken file: start fresh
+            if (d == null) return s;
+            string folder = Str(d, "Folder");
+            s.Folder = string.IsNullOrWhiteSpace(folder) ? null : folder;
+            s.Mode = Str(d, "Mode") == "audio" ? "audio" : "video";
+            s.QualityKey = Str(d, "QualityKey") ?? "best";
+            string audio = Str(d, "AudioFormat");
+            s.AudioFormat = audio == "wav" || audio == "original" ? audio : "mp3";
+            string lang = Str(d, "Language");
+            s.Language = lang == "ko" || lang == "en" ? lang : "auto";
+            return s;
         }
 
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-        private static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);
-        public static string DefaultFolder() {
-            IntPtr value = IntPtr.Zero;
-            try {
-                string dir = SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, IntPtr.Zero, out value) == 0
-                    ? Marshal.PtrToStringUni(value) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-                return Path.Combine(dir, Strings.DefaultFolderName);
-            } finally { if (value != IntPtr.Zero) Marshal.FreeCoTaskMem(value); }
+        public void Save(string path) {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var d = new Dictionary<string, object> {
+                { "Folder", Folder ?? "" }, { "Mode", Mode ?? "video" }, { "QualityKey", QualityKey ?? "best" },
+                { "AudioFormat", AudioFormat ?? "mp3" }, { "Language", Language ?? "auto" } };
+            string tmp = path + ".tmp";
+            File.WriteAllText(tmp, new JavaScriptSerializer().Serialize(d), new UTF8Encoding(false));
+            if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
+        }
+
+        private static string Str(Dictionary<string, object> d, string key) {
+            object v;
+            return d.TryGetValue(key, out v) ? v as string : null;
         }
     }
 }

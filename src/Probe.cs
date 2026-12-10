@@ -18,7 +18,7 @@ namespace JupJup {
             return new[] { "youtube.com", "youtu.be", "youtube-nocookie.com" }.Any(b => host == b || host.EndsWith("." + b, StringComparison.Ordinal));
         }
 
-        public static bool LooksLikeLoginRequired(IEnumerable<string> errorLines) {
+        public static bool LooksBlocked(IEnumerable<string> errorLines) {
             return errorLines.Any(l => LoginHint.IsMatch(l ?? ""));
         }
 
@@ -52,6 +52,7 @@ namespace JupJup {
         }
 
         public static LinkInfo Lookup(string url, CancellationToken ct) {
+            if (!IsYouTube(url)) return new LinkInfo { Kind = LinkKind.Error, Url = url, Error = Strings.YouTubeOnly };
             var errors = new List<string>();
             string ytdlp = Tools.Find("yt-dlp");
             if (ytdlp == null) return new LinkInfo { Kind = LinkKind.Error, Url = url, Error = Strings.ToolsMissing };
@@ -64,7 +65,7 @@ namespace JupJup {
                 if (info.Kind == LinkKind.Video) return info;
             }
             var fail = new LinkInfo { Kind = LinkKind.Error, Url = url };
-            if (LooksLikeLoginRequired(errors)) fail.Error = Strings.NeedsLogin;
+            if (LooksBlocked(errors)) fail.Error = Strings.Blocked;
             else fail.Error = Strings.NothingFound + (errors.Count > 0 ? "\n" + errors[errors.Count - 1] : "");
             return fail;
         }

@@ -27,13 +27,27 @@ namespace JupJup.Tests {
             Check.True(!string.IsNullOrEmpty(info.ThumbnailUrl), "thumb");
         }
 
-        public static void LooksLikeLoginRequired_YouTube() {
-            Check.True(Probe.LooksLikeLoginRequired(new[] { "ERROR: [youtube] X: Sign in to confirm you're not a bot. Use --cookies-from-browser" }), "bot check");
-            Check.True(Probe.LooksLikeLoginRequired(new[] { "ERROR: [youtube] X: Sign in to confirm your age. This video may be inappropriate for some users." }), "age");
-            Check.True(Probe.LooksLikeLoginRequired(new[] { "ERROR: [youtube] X: Private video. Sign in if you've been granted access to this video" }), "private");
-            Check.True(Probe.LooksLikeLoginRequired(new[] { "ERROR: [youtube] X: Join this channel to get access to members-only content like this video" }), "members");
-            Check.True(!Probe.LooksLikeLoginRequired(new[] { "ERROR: [youtube] X: Video unavailable. This video has been removed by the uploader" }), "removed");
-            Check.True(!Probe.LooksLikeLoginRequired(new[] { "ERROR: Unable to download webpage: image page message" }), "no false hit on page/image/message");
+        public static void LooksBlocked_YouTube() {
+            Check.True(Probe.LooksBlocked(new[] { "ERROR: [youtube] X: Sign in to confirm you're not a bot. Use --cookies-from-browser" }), "bot check");
+            Check.True(Probe.LooksBlocked(new[] { "ERROR: [youtube] X: Sign in to confirm your age. This video may be inappropriate for some users." }), "age");
+            Check.True(Probe.LooksBlocked(new[] { "ERROR: [youtube] X: Private video. Sign in if you've been granted access to this video" }), "private");
+            Check.True(Probe.LooksBlocked(new[] { "ERROR: [youtube] X: Join this channel to get access to members-only content like this video" }), "members");
+            Check.True(!Probe.LooksBlocked(new[] { "ERROR: [youtube] X: Video unavailable. This video has been removed by the uploader" }), "removed");
+            Check.True(!Probe.LooksBlocked(new[] { "ERROR: Unable to download webpage: image page message" }), "no false hit on page/image/message");
+        }
+
+        public static void Probe_IsYouTube_Variants() {
+            foreach (var u in new[] { "https://www.youtube.com/watch?v=A", "https://m.youtube.com/watch?v=A", "https://music.youtube.com/watch?v=A",
+                                      "https://www.youtube.com/shorts/A", "https://youtu.be/A", "https://www.youtube-nocookie.com/embed/A" })
+                Check.True(Probe.IsYouTube(u), u);
+            foreach (var u in new[] { "https://www.instagram.com/p/X/", "https://notyoutube.com/watch?v=A", "https://youtube.com.evil.example/x" })
+                Check.True(!Probe.IsYouTube(u), u);
+        }
+
+        public static void Probe_NonYoutube_Rejected() {
+            var info = Probe.Lookup("https://www.instagram.com/p/X/", CancellationToken.None);
+            Check.Equal(LinkKind.Error, info.Kind, "kind");
+            Check.Equal(Strings.YouTubeOnly, info.Error, "message");
         }
 
         public static void Probe_Online_YoutubeMv() {

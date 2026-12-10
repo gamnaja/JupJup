@@ -139,7 +139,7 @@ namespace JupJup {
         }
 
         internal static string FailureMessage(List<string> errors, int code) {
-            if (Probe.LooksLikeLoginRequired(errors.Where(e => e.StartsWith("ERROR:", StringComparison.Ordinal)))) return Strings.NeedsLogin;
+            if (Probe.LooksBlocked(errors.Where(e => e.StartsWith("ERROR:", StringComparison.Ordinal)))) return Strings.Blocked;
             string msg = errors.LastOrDefault(e => e.StartsWith("ERROR:", StringComparison.Ordinal)) ?? errors.LastOrDefault() ?? Strings.ExitCode(code);
             return Strings.SaveFailed(msg);
         }
