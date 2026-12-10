@@ -45,7 +45,7 @@ namespace JupJup.Tests {
                 Check.Equal(Strings.Blocked, Downloader.FailureMessage(private1, 1), "ko from save");
             });
             Lang.With(false, () => {
-                Check.Equal("YouTube didn't give us this video. Private, age-restricted and members-only videos can't be saved. Otherwise, try again in a little while.", Strings.Blocked, "en text");
+                Check.Equal("YouTube wouldn't provide this video. Private, age-restricted and members-only videos can't be saved. Otherwise, try again in a little while.", Strings.Blocked, "en text");
                 Check.Equal(Strings.Blocked, Downloader.FailureMessage(private1, 1), "en from save");
             });
         }

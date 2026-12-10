@@ -48,7 +48,7 @@ YouTube also sometimes blocks download tools for a while; if a normal video fail
 
 ## Remove JupJup
 
-Delete the `JupJup.exe` folder. Settings are kept in `%APPDATA%\JupJup`; delete that folder too and nothing is left.
+Delete the folder that contains `JupJup.exe`. JupJup also keeps its settings in `%APPDATA%\JupJup` and unfinished downloads in `%LOCALAPPDATA%\JupJup`; delete those two folders as well. (yt-dlp keeps a small cache in `%USERPROFILE%\.cache\yt-dlp`.)
 The tools installed through `winget` stay; remove them with `winget uninstall yt-dlp.yt-dlp Gyan.FFmpeg DenoLand.Deno` if you don't need them.
 
 ## Build from source

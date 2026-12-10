@@ -146,7 +146,8 @@ namespace JupJup.Tests {
                 var left = new[] { "yt-dlp", "ffmpeg", "deno" }.SelectMany(Process.GetProcessesByName)
                     .Where(p => { try { return p.StartTime > started; } catch (Exception) { return false; } }).ToList();
                 Check.Equal(0, left.Count, "children left: " + string.Join(",", left.Select(p => p.ProcessName)));
-                Check.True(Directory.GetFiles(Path.Combine(d, Downloader.WorkDirName)).Length > 0, "partial kept");
+                Check.True(Directory.GetFiles(Downloader.WorkDirFor(d)).Length > 0, "partial kept outside the save folder");
+                Check.True(Directory.GetFileSystemEntries(d).Length == 0, "save folder untouched after cancel");
                 var res = Downloader.Save(r, p => { }, CancellationToken.None);
                 Check.Equal(720, Math.Min(res.Files[0].Width, res.Files[0].Height), "resumed 720p");
             } finally { Directory.Delete(d, true); }

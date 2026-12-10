@@ -48,7 +48,7 @@ JupJup은 유튜브 영상이나 소리를 원하는 폴더에 저장해 주는 
 
 ## 지우기
 
-`JupJup.exe`가 있는 폴더를 지우면 돼요. 설정은 `%APPDATA%\JupJup`에 있으니 이 폴더도 지우면 흔적이 남지 않아요.
+`JupJup.exe`가 있는 폴더를 지우면 돼요. 설정은 `%APPDATA%\JupJup`에, 끝나지 않은 다운로드는 `%LOCALAPPDATA%\JupJup`에 있으니 이 두 폴더도 지워 주세요. (yt-dlp는 `%USERPROFILE%\.cache\yt-dlp`에 작은 캐시를 남겨요.)
 `winget`으로 설치한 도구는 남아요. 필요 없으면 `winget uninstall yt-dlp.yt-dlp Gyan.FFmpeg DenoLand.Deno`로 지울 수 있어요.
 
 ## 직접 빌드
@@ -58,7 +58,7 @@ Visual Studio가 없어도 돼요. 윈도우에 .NET Framework용 C# 컴파일�
 ```powershell
 .\build.ps1        # out\JupJup.exe
 .\test.ps1         # 오프라인 테스트
-.\test.ps1 -Online # 크리에이티브 커먼즈 테스트 영상도 받아 봄
+.\test.ps1 -Online # 크리에이티브 커먼즈 테스트 영상도 받아 봐요
 .\package.ps1      # out\에 릴리스 zip과 SHA256SUMS.txt
 ```
 

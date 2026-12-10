@@ -13,6 +13,17 @@ namespace JupJup {
             return (bytes / 1024L).ToString(CultureInfo.InvariantCulture) + "KB";
         }
 
+        /// <summary>Quality names are drawn from Strings each time, so a language change shows at once.</summary>
+        public static string QualityLabel(QualityOption q) {
+            if (q.IsCompat) return Strings.Compat(q.ShortEdge);
+            if (q.Key == "best") return Strings.BestQuality;
+            return q.Label;
+        }
+
+        public static string QualityDetail(QualityOption q) {
+            return q.Key == "best" && q.VideoFormatId == null ? Strings.Auto : q.Detail;
+        }
+
         public static string Done(SaveResult r, string mode) {
             var f = r.Files[0];
             long total = r.Files.Sum(x => x.Bytes);

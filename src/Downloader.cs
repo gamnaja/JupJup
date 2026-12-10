@@ -10,7 +10,15 @@ using System.Threading;
 namespace JupJup {
     /// <summary>Saves what a lookup found.</summary>
     internal static class Downloader {
-        public const string WorkDirName = ".JupJup-partial";
+        /// <summary>Partial downloads for one save folder live in %LOCALAPPDATA%\JupJup\partial\&lt;hash&gt;, never in the save folder itself.
+        /// The same folder always maps to the same place, so a cancelled download resumes.</summary>
+        public static string WorkDirFor(string folder) {
+            string key = Path.GetFullPath(folder).TrimEnd('\\').ToUpperInvariant();
+            string hash;
+            using (var sha = System.Security.Cryptography.SHA1.Create())
+                hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-", "").Substring(0, 16);
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JupJup", "partial", hash);
+        }
         // ASCII-only progress protocol.
         private const string ProgressTemplate = "download:SAVING %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s";
         private static readonly Regex EtaPattern = new Regex(@"^\d+(:\d+)+$", RegexOptions.CultureInvariant);
@@ -81,19 +89,22 @@ namespace JupJup {
             } catch (ArgumentException) { return false; }
         }
 
-        /// <summary>Checks and creates the save folder and its partial-download folder before any tool runs.</summary>
+        /// <summary>Checks the save folder (it must still exist and be writable) and returns the partial-download folder, before any tool runs.</summary>
         internal static string PrepareFolder(string folder) {
             if (!IsFolderPath(folder)) throw new FolderProblem(Strings.FolderBadPath);
             try {
                 string root = Path.GetPathRoot(folder);
                 if (!Directory.Exists(root)) throw new FolderProblem(Strings.DriveMissing(root));
-                Directory.CreateDirectory(folder);
-                string work = Path.Combine(folder, WorkDirName);
-                var dir = Directory.CreateDirectory(work);
-                dir.Attributes |= FileAttributes.Hidden;
-                return work;
-            } catch (IOException ex) { throw new FolderProblem(Strings.FolderCantOpen(ex.Message)); }
+                if (!Directory.Exists(folder)) throw new FolderProblem(Strings.FolderGone);   // never recreate: it may be another drive now
+                string probe = Path.Combine(folder, ".jupjup-write-test-" + Guid.NewGuid().ToString("N"));
+                File.WriteAllText(probe, "");
+                File.Delete(probe);
+            } catch (FolderProblem) { throw; }
+              catch (IOException ex) { throw new FolderProblem(Strings.FolderCantOpen(ex.Message)); }
               catch (UnauthorizedAccessException) { throw new FolderProblem(Strings.FolderNoWrite); }
+            string work = WorkDirFor(folder);
+            Directory.CreateDirectory(work);
+            return work;
         }
 
         internal static string Require(string tool) {

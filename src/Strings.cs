@@ -25,7 +25,7 @@ namespace JupJup {
         public static string Download { get { return T("다운로드", "Download"); } }
         public static string Saved { get { return T("저장했어요!", "Saved!"); } }
         public static string FellBack(int edge) {
-            return T("지난번 화질이 없어서 " + edge + "p로 받았어요.", "The quality you picked last time wasn't available, so it saved " + edge + "p.");
+            return T("지난번 화질이 없어서 " + edge + "p로 받았어요.", "The quality you picked last time wasn't available, so " + edge + "p was saved.");
         }
 
         // ---- quality list ----
@@ -37,11 +37,12 @@ namespace JupJup {
         public static string YouTubeOnly { get { return T("유튜브 링크만 받을 수 있어요.", "Only YouTube links are supported."); } }
         public static string Blocked {
             get { return T("유튜브가 이 영상을 내주지 않았어요. 비공개·연령 제한·멤버십 영상은 받을 수 없어요. 아니라면 잠시 뒤에 다시 해 주세요.",
-                           "YouTube didn't give us this video. Private, age-restricted and members-only videos can't be saved. Otherwise, try again in a little while."); }
+                           "YouTube wouldn't provide this video. Private, age-restricted and members-only videos can't be saved. Otherwise, try again in a little while."); }
         }
         public static string FolderBadPath { get { return T("저장 폴더를 열 수 없어요. 폴더의 전체 경로를 골라 주세요.", "Can't open the save folder. Pick a full folder path."); } }
         public static string DriveMissing(string root) { return T(root + " 드라이브가 연결돼 있지 않아요.", "Drive " + root + " isn't connected."); }
         public static string FolderCantOpen(string detail) { return T("저장 폴더를 열 수 없어요. ", "Can't open the save folder. ") + detail; }
+        public static string FolderGone { get { return T("저장 폴더를 찾을 수 없어요. 폴더를 다시 골라 주세요.", "The save folder can't be found. Pick it again."); } }
         public static string FolderNoWrite { get { return T("저장 폴더에 쓸 수 없어요. 다른 폴더를 골라 주세요.", "Can't write to the save folder. Pick another folder."); } }
         /// <summary>Every "tool is missing" message ends with this, so the window can offer the install button.</summary>
         public static string ClickInstallTools { get { return T("‘도구 설치’를 눌러 주세요.", "Click 'Install tools'."); } }
@@ -89,7 +90,7 @@ namespace JupJup {
         public static string Preparing { get { return T("준비하고 있어요…", "Getting ready…"); } }
         public static string OpenFileLocation { get { return T("파일 위치 열기", "Show file"); } }
         public static string NewLink { get { return T("새 링크", "New link"); } }
-        public static string SaveCancelled { get { return T("저장을 취소했어요. 다시 누르면 이어서 받아요.", "Download cancelled. Click again to resume."); } }
+        public static string SaveCancelled { get { return T("저장을 취소했어요. 다운로드를 다시 누르면 이어서 받아요.", "Download cancelled. Click Download again to resume."); } }
         public static string TimeLeft(string eta) { return T(" · 남은 시간 ", " · ") + eta + T("", " left"); }
         public static string Tidying { get { return T("파일을 정리하고 있어요…", "Tidying up the file…"); } }
         public static string Verifying { get { return T("받은 파일을 확인하고 있어요…", "Checking the downloaded file…"); } }

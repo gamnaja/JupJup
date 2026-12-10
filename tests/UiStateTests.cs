@@ -20,7 +20,7 @@ namespace JupJup.Tests {
         public static void Done_FellBack_AddsNote() {
             Lang.With(true, () => Check.Equal("저장했어요! · 720p VP9 · 10MB\n지난번 화질이 없어서 720p로 받았어요.",
                 UiText.Done(Video(1280, 720, "VP9", 10 * 1048576, true), "video"), "fallback note"));
-            Lang.With(false, () => Check.Equal("Saved! · 720p VP9 · 10MB\nThe quality you picked last time wasn't available, so it saved 720p.",
+            Lang.With(false, () => Check.Equal("Saved! · 720p VP9 · 10MB\nThe quality you picked last time wasn't available, so 720p was saved.",
                 UiText.Done(Video(1280, 720, "VP9", 10 * 1048576, true), "video"), "fallback note en"));
         }
 

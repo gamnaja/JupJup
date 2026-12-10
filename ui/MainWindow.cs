@@ -66,9 +66,20 @@ namespace JupJup {
             UpdateFolderLabel();
             if (state == UiState.Video || state == UiState.Audio) {
                 var kept = choice.SelectedItem as ChoiceItem;
+                // A message on screen (save error, folder problem with its button, cancelled) stays as it is.
+                bool shown = messageBox.Visibility == Visibility.Visible;
+                string text = message.Text, icon = messageIcon.Text; var brush = message.Foreground;
+                var buttons = messageActions.Children.OfType<Button>().ToArray();
                 ShowChoices(state);
                 if (kept != null)
                     foreach (var o in choice.Items) { var c = o as ChoiceItem; if (c != null && c.Key == kept.Key) choice.SelectedItem = c; }
+                if (shown && settings.Folder != null) {
+                    messageActions.Children.Clear();
+                    message.Text = text; messageIcon.Text = icon; message.Foreground = brush; messageIcon.Foreground = brush;
+                    foreach (var b in buttons) messageActions.Children.Add(b);
+                    SetVisible(messageActions, buttons.Length > 0);
+                    SetVisible(messageBox, true);
+                }
             } else if (state == UiState.NeedsFolder || state == UiState.Empty) SetState(state);
         }
 
@@ -111,7 +122,7 @@ namespace JupJup {
                     try { Window.DragMove(); } catch (InvalidOperationException) { }
             };
             Window.PreviewKeyDown += (s, e) => {
-                if (e.Key != Key.Escape) return;
+                if (e.Key != Key.Escape || choice.IsDropDownOpen) return;   // Esc on an open list only closes the list
                 e.Handled = true;
                 if (state == UiState.Saving && saveCts != null) saveCts.Cancel(); else Window.Close();
             };
@@ -241,7 +252,7 @@ namespace JupJup {
                 bool fb = fellBack;
                 foreach (var q in info.Qualities) {
                     if (q.IsCompat) choice.Items.Add(new Separator { IsEnabled = false });
-                    var item = new ChoiceItem { Key = q.Key, Label = q.Label, Detail = q.Detail, Quality = q };
+                    var item = new ChoiceItem { Key = q.Key, Label = UiText.QualityLabel(q), Detail = UiText.QualityDetail(q), Quality = q };
                     choice.Items.Add(item);
                     if (q == picked) choice.SelectedItem = item;
                 }
