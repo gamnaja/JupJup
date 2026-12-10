@@ -25,7 +25,7 @@ JupJup은 유튜브 영상이나 소리를 원하는 폴더에 저장해 주는 
 1. `JupJup.exe`를 더블클릭해요.
    코드 서명이 없어서 "Windows의 PC 보호" 창이 뜰 수 있어요. **추가 정보 → 실행**을 눌러 주세요.
 2. 먼저 저장 폴더를 고르라고 나와요. **폴더 고르기**를 눌러 저장할 곳을 정해요. 파일은 그 폴더에 바로 저장돼요.
-3. 도구가 없다고 나오면 **도구 설치**를 눌러요. 윈도우 기본 `winget`으로 [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [Deno](https://deno.com)를 설치하고, 도구마다 설치 창이 하나씩 열려요.
+3. 도구가 없다고 나오면 **도구 설치**를 눌러요. 윈도우 기본 `winget`으로 [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [Deno](https://deno.com)를 뒤에서 조용히 설치하고, 진행 상황은 앱에 보여 줘요. (`winget`은 윈도우 10/11에 '앱 설치 관리자'로 들어 있어요. 없으면 Microsoft Store에서 '앱 설치 관리자'를 받아 주세요.)
 
 ## 사용법
 

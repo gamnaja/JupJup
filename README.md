@@ -25,7 +25,7 @@ Requires Windows 10 or 11 (64-bit) with .NET Framework 4.8, which Windows alread
 1. Double-click `JupJup.exe`.
    The app is not code-signed, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
 2. JupJup asks for a save folder first. Click **Pick folder** and choose where your files should go. Files are saved straight into that folder.
-3. If JupJup says tools are missing, click **Install tools**. It installs [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) and [Deno](https://deno.com) with Windows' own `winget`; a window opens for each one.
+3. If JupJup says tools are missing, click **Install tools**. It installs [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) and [Deno](https://deno.com) with Windows' own `winget` in the background, showing progress in the app. (`winget` comes with Windows 10/11 as "App Installer"; if it's missing, get App Installer from the Microsoft Store.)
 
 ## Using it
 
