@@ -14,15 +14,17 @@ JupJup은 유튜브 영상이나 소리를 원하는 폴더에 저장해 주는 
 
 ## 받기
 
-1. [Releases](../../releases)에서 `JupJup-1.0.0-win-x64.zip`을 받아요.
-2. (선택) 파일 확인: PowerShell에서 `Get-FileHash .\JupJup-1.0.0-win-x64.zip`을 실행하고, 같은 릴리스의 `SHA256SUMS.txt`와 비교해요.
-3. 원하는 곳에 압축을 풀어요. 예: `문서\JupJup`
+### [⬇ JupJup.exe 다운로드](https://github.com/gamnaja/JupJup/releases/latest/download/JupJup.exe)
 
-윈도우 10/11 64비트와 .NET Framework 4.8이 필요해요. 윈도우에 이미 들어 있어요.
+이 파일 하나가 프로그램 전부예요. 원하는 폴더에 두고 실행하면 돼요.
+윈도우 10/11(64비트)에서 동작하고, 먼저 설치할 건 없어요.
+
+> 이 페이지의 초록색 **Code → Download ZIP** 버튼은 소스 코드를 받는 버튼이에요. 프로그램을 쓰는 데는 필요 없어요.
 
 ## 처음 실행
 
 1. `JupJup.exe`를 더블클릭해요.
+   브라우저가 "자주 다운로드되는 파일이 아니에요" 같은 경고를 띄우면 **유지**를 눌러 주세요.
    코드 서명이 없어서 "Windows의 PC 보호" 창이 뜰 수 있어요. **추가 정보 → 실행**을 눌러 주세요.
 2. 먼저 저장 폴더를 고르라고 나와요. **폴더 고르기**를 눌러 저장할 곳을 정해요. 파일은 그 폴더에 바로 저장돼요.
 3. 도구가 없다고 나오면 **도구 설치**를 눌러요. 윈도우 기본 `winget`으로 [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org), [Deno](https://deno.com)를 뒤에서 조용히 설치하고, 진행 상황은 앱에 보여 줘요. (`winget`은 윈도우 10/11에 '앱 설치 관리자'로 들어 있어요. 없으면 Microsoft Store에서 '앱 설치 관리자'를 받아 주세요.)
@@ -48,10 +50,20 @@ JupJup은 유튜브 영상이나 소리를 원하는 폴더에 저장해 주는 
 
 ## 지우기
 
-`JupJup.exe`가 있는 폴더를 지우면 돼요. 설정은 `%APPDATA%\JupJup`에, 끝나지 않은 다운로드는 `%LOCALAPPDATA%\JupJup`에 있으니 이 두 폴더도 지워 주세요. (yt-dlp는 `%USERPROFILE%\.cache\yt-dlp`에 작은 캐시를 남겨요.)
-`winget`으로 설치한 도구는 남아요. 필요 없으면 `winget uninstall yt-dlp.yt-dlp Gyan.FFmpeg DenoLand.Deno`로 지울 수 있어요.
+`JupJup.exe`를 지우면 돼요. 설정은 `%APPDATA%\JupJup`에, 끝나지 않은 다운로드는 `%LOCALAPPDATA%\JupJup`에 있으니 이 두 폴더도 지워 주세요. (yt-dlp는 `%USERPROFILE%\.cache\yt-dlp`에 작은 캐시를 남겨요.)
+`winget`으로 설치한 도구는 남아요. 필요 없으면 **설정 → 앱 → 설치된 앱**에서 yt-dlp, FFmpeg, Deno를 지울 수 있어요.
 
-## 직접 빌드
+## 고급 사용자용
+
+### 받은 파일 확인
+
+릴리스마다 `SHA256SUMS.txt`가 있어요. 받은 `JupJup.exe`가 배포한 파일과 똑같은지 보려면, exe가 있는 폴더에서 PowerShell로 아래를 실행하고 그 파일의 값과 비교해요.
+
+```powershell
+Get-FileHash .\JupJup.exe
+```
+
+### 직접 빌드
 
 Visual Studio가 없어도 돼요. 윈도우에 .NET Framework용 C# 컴파일러가 들어 있어요.
 
@@ -59,7 +71,7 @@ Visual Studio가 없어도 돼요. 윈도우에 .NET Framework용 C# 컴파일�
 .\build.ps1        # out\JupJup.exe
 .\test.ps1         # 오프라인 테스트
 .\test.ps1 -Online # 크리에이티브 커먼즈 테스트 영상도 받아 봐요
-.\package.ps1      # out\에 릴리스 zip과 SHA256SUMS.txt
+.\package.ps1      # out\release에 JupJup.exe와 SHA256SUMS.txt
 ```
 
 ## 책임 있게 받아 주세요

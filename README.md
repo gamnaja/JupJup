@@ -14,15 +14,17 @@ Paste a link, pick a quality, click **Download**.
 
 ## Download
 
-1. Open [Releases](../../releases) and download `JupJup-1.0.0-win-x64.zip`.
-2. (Optional) Check the file: in PowerShell run `Get-FileHash .\JupJup-1.0.0-win-x64.zip` and compare it with `SHA256SUMS.txt` from the same release.
-3. Unzip it anywhere, for example `Documents\JupJup`.
+### [⬇ Download JupJup.exe](https://github.com/gamnaja/JupJup/releases/latest/download/JupJup.exe)
 
-Requires Windows 10 or 11 (64-bit) with .NET Framework 4.8, which Windows already includes.
+That one file is the whole app. Put it in any folder you like and run it.
+Works on Windows 10 and 11 (64-bit); nothing else to install first.
+
+> The green **Code → Download ZIP** button on this page gives you the source code, not the app. You don't need it to use JupJup.
 
 ## First run
 
 1. Double-click `JupJup.exe`.
+   Your browser may warn that the file isn't commonly downloaded; choose **Keep**.
    The app is not code-signed, so Windows SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
 2. JupJup asks for a save folder first. Click **Pick folder** and choose where your files should go. Files are saved straight into that folder.
 3. If JupJup says tools are missing, click **Install tools**. It installs [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) and [Deno](https://deno.com) with Windows' own `winget` in the background, showing progress in the app. (`winget` comes with Windows 10/11 as "App Installer"; if it's missing, get App Installer from the Microsoft Store.)
@@ -48,10 +50,20 @@ YouTube also sometimes blocks download tools for a while; if a normal video fail
 
 ## Remove JupJup
 
-Delete the folder that contains `JupJup.exe`. JupJup also keeps its settings in `%APPDATA%\JupJup` and unfinished downloads in `%LOCALAPPDATA%\JupJup`; delete those two folders as well. (yt-dlp keeps a small cache in `%USERPROFILE%\.cache\yt-dlp`.)
-The tools installed through `winget` stay; remove them with `winget uninstall yt-dlp.yt-dlp Gyan.FFmpeg DenoLand.Deno` if you don't need them.
+Delete `JupJup.exe`. JupJup also keeps its settings in `%APPDATA%\JupJup` and unfinished downloads in `%LOCALAPPDATA%\JupJup`; delete those two folders as well. (yt-dlp keeps a small cache in `%USERPROFILE%\.cache\yt-dlp`.)
+The tools installed through `winget` stay. If you don't need them, remove them in **Settings → Apps → Installed apps** (yt-dlp, FFmpeg, Deno).
 
-## Build from source
+## For advanced users
+
+### Check the download
+
+Each release has a `SHA256SUMS.txt`. To confirm your `JupJup.exe` is exactly the released file, run this in PowerShell in the folder where the exe is, and compare the result with that file:
+
+```powershell
+Get-FileHash .\JupJup.exe
+```
+
+### Build from source
 
 No Visual Studio needed — Windows already has the C# compiler for .NET Framework.
 
@@ -59,7 +71,7 @@ No Visual Studio needed — Windows already has the C# compiler for .NET Framewo
 .\build.ps1        # out\JupJup.exe
 .\test.ps1         # offline tests
 .\test.ps1 -Online # also downloads a Creative Commons test video
-.\package.ps1      # release zip + SHA256SUMS.txt in out\
+.\package.ps1      # out\release: JupJup.exe + SHA256SUMS.txt
 ```
 
 ## Please download responsibly

@@ -1,21 +1,16 @@
-# Builds JupJup.exe and writes the release zip and its SHA-256 next to it in out\.
+# Builds JupJup.exe and writes the release files to out\release: JupJup.exe and SHA256SUMS.txt.
+# The exe keeps the same name in every release, so .../releases/latest/download/JupJup.exe always works.
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $out = Join-Path $root 'out'
 & (Join-Path $root 'build.ps1')
-$exe = Join-Path $out 'JupJup.exe'
-$version = (Get-Item $exe).VersionInfo.ProductVersion -replace '\.0$', ''
-$name = "JupJup-$version-win-x64.zip"
-$zip = Join-Path $out $name
-$stage = Join-Path $out 'package'
-if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
-New-Item -ItemType Directory $stage | Out-Null
-Copy-Item $exe, (Join-Path $root 'LICENSE'), (Join-Path $root 'README.md'), (Join-Path $root 'README.ko.md') $stage
-if (Test-Path $zip) { Remove-Item -Force $zip }
-Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
-Remove-Item -Recurse -Force $stage
-$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-$sums = Join-Path $out 'SHA256SUMS.txt'
-[IO.File]::WriteAllText($sums, "$hash  $name`n", (New-Object Text.UTF8Encoding($false)))
-Write-Host "Packaged $zip"
+$release = Join-Path $out 'release'
+if (Test-Path $release) { Remove-Item -Recurse -Force $release }
+New-Item -ItemType Directory $release | Out-Null
+$exe = Join-Path $release 'JupJup.exe'
+Copy-Item (Join-Path $out 'JupJup.exe') $exe
+$version = (Get-Item $exe).VersionInfo.ProductVersion
+$hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText((Join-Path $release 'SHA256SUMS.txt'), "$hash  JupJup.exe`n", (New-Object Text.UTF8Encoding($false)))
+Write-Host "Packaged $exe ($version)"
 Write-Host "SHA-256 $hash"
