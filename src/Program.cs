@@ -11,8 +11,8 @@ using System.Windows.Threading;
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("JupJup")]
 [assembly: AssemblyProduct("JupJup")]
-[assembly: AssemblyFileVersion("2.1.0.0")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
 
 namespace JupJup {
     internal static class Program {
@@ -37,7 +37,7 @@ namespace JupJup {
             } catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, Strings.AppName); return 1; }
         }
 
-        // Renders screens ①–⑥ with sample data so the look can be checked without network or clicks.
+        // Renders screens 1-7 with sample data so the look can be checked without network or clicks.
         private static int Screenshots(string dir) {
             Directory.CreateDirectory(dir);
             var app = new Application();

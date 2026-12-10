@@ -1,4 +1,4 @@
-// Draws the 줍줍 app icon (design "F1": flat #5B6CFF tile, white chevron into a basket) and writes app.ico.
+// Draws the JupJup app icon (design "F1": flat #5B6CFF tile, white chevron into a basket) and writes app.ico.
 // Build/run: powershell -File tools/make-icon.ps1
 using System;
 using System.Collections.Generic;
