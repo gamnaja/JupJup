@@ -19,10 +19,5 @@ namespace JupJup.Tests {
         public static void AudioName_Format() {
             Check.Equal("t [id1] [Opus].opus", Naming.AudioName("t", "id1", "Opus", "opus"), "audio name");
         }
-
-        public static void ImageName_Pads() {
-            Check.Equal("SAMPLEPOST1_02.jpg", Naming.ImageName("SAMPLEPOST1", 2, "jpg"), "padded");
-            Check.Equal("a_b_12.png", Naming.ImageName("a/b", 12, "png"), "safe id");
-        }
     }
 }

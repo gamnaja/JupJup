@@ -10,7 +10,7 @@ namespace JupJup.Tests {
         internal static SaveRequest Request(string mode, string folder) {
             var info = new LinkInfo { Kind = LinkKind.Video, Url = "https://www.youtube.com/watch?v=SAMPLE00001", Id = "SAMPLE00001", Title = "t", AudioFormatId = "251" };
             info.Qualities.Add(new QualityOption { Key = "1080", VideoFormatId = "137", ShortEdge = 1080, Codec = "H.264" });
-            return new SaveRequest { Info = info, Folder = folder, Mode = mode, Quality = info.Qualities[0], AudioFormat = "mp3", Cookies = new CookieOptions() };
+            return new SaveRequest { Info = info, Folder = folder, Mode = mode, Quality = info.Qualities[0], AudioFormat = "mp3" };
         }
 
         public static void ParseProgress_Saving() {
@@ -65,14 +65,6 @@ namespace JupJup.Tests {
             Check.True(!a.Contains("--audio-format"), "original keeps codec");
         }
 
-        public static void VideoArgs_CookiesAppended() {
-            var r = Request("video", @"C:\x"); r.Cookies = new CookieOptions { CookiesFile = @"C:\c.txt" };
-            var a = Downloader.VideoArgs(r, @"C:\f\ffmpeg.exe", null);
-            int i = a.IndexOf("--cookies");
-            Check.True(i >= 0 && a[i + 1] == @"C:\c.txt", "cookies");
-            Check.True(i < a.IndexOf("--"), "before separator");
-        }
-
         public static void Save_MissingDrive_ThrowsFriendly() {
             char letter = "QRSTUVWXYZ".First(c => !Directory.Exists(c + @":\"));
             var r = Request("video", letter + @":\none");
@@ -93,21 +85,21 @@ namespace JupJup.Tests {
             Directory.CreateDirectory(d); return d;
         }
         private static LinkInfo Mv() {
-            return Probe.Lookup("https://www.youtube.com/watch?v=aqz-KE-bpKQ", new CookieOptions(), CancellationToken.None); // Big Buck Bunny (Blender Foundation, CC BY)
+            return Probe.Lookup("https://www.youtube.com/watch?v=aqz-KE-bpKQ", CancellationToken.None); // Big Buck Bunny (Blender Foundation, CC BY)
         }
 
         public static void Save_Online_BestBeatsV14() {
             Check.RequireOnline();
             var info = Mv(); string d = OnlineDir("best");
             try {
-                var r = new SaveRequest { Info = info, Folder = d, Mode = "video", Quality = info.Qualities[0], Cookies = new CookieOptions() };
+                var r = new SaveRequest { Info = info, Folder = d, Mode = "video", Quality = info.Qualities[0] };
                 var res = Downloader.Save(r, p => { }, CancellationToken.None);
                 Check.Equal(1, res.Files.Count, "one file");
                 var f = res.Files[0];
                 Console.WriteLine("     best: fmt " + info.Qualities[0].VideoFormatId + " -> " + Path.GetFileName(f.Path) + " " + f.Bytes / 1048576 + "MB");
                 Check.True(info.Qualities[0].VideoFormatId != "137", "not v1.4's pick");
                 Check.Equal(info.Qualities[0].Codec, f.Codec, "codec matches option");
-                Check.Equal(1, BackupIndex.Read(d).Count, "indexed");
+                Check.True(!File.Exists(Path.Combine(d, ".jupjup-index.json")), "no index file left in the save folder");
             } finally { Directory.Delete(d, true); }
         }
 
@@ -116,7 +108,7 @@ namespace JupJup.Tests {
             var info = Mv(); string d = OnlineDir("compat");
             try {
                 var q = info.Qualities.First(o => o.Key == "compat");
-                var res = Downloader.Save(new SaveRequest { Info = info, Folder = d, Mode = "video", Quality = q, Cookies = new CookieOptions() }, p => { }, CancellationToken.None);
+                var res = Downloader.Save(new SaveRequest { Info = info, Folder = d, Mode = "video", Quality = q }, p => { }, CancellationToken.None);
                 Check.Equal("H.264", res.Files[0].Codec, "compat codec");
             } finally { Directory.Delete(d, true); }
         }
@@ -127,7 +119,7 @@ namespace JupJup.Tests {
             try {
                 var expect = new Dictionary<string, string[]> { { "mp3", new[] { "MP3" } }, { "wav", new[] { "WAV" } }, { "original", new[] { "Opus", "AAC" } } };
                 foreach (var kv in expect) {
-                    var res = Downloader.Save(new SaveRequest { Info = info, Folder = d, Mode = "audio", AudioFormat = kv.Key, Quality = info.Qualities[0], Cookies = new CookieOptions() }, p => { }, CancellationToken.None);
+                    var res = Downloader.Save(new SaveRequest { Info = info, Folder = d, Mode = "audio", AudioFormat = kv.Key, Quality = info.Qualities[0] }, p => { }, CancellationToken.None);
                     Console.WriteLine("     " + kv.Key + ": " + Path.GetFileName(res.Files[0].Path));
                     Check.True(kv.Value.Contains(res.Files[0].Codec), kv.Key + " codec " + res.Files[0].Codec);
                 }
@@ -140,7 +132,7 @@ namespace JupJup.Tests {
             var started = DateTime.Now;
             try {
                 var q = info.Qualities.First(o => o.Key == "720" || o.Key == "720-60");
-                var r = new SaveRequest { Info = info, Folder = d, Mode = "video", Quality = q, Cookies = new CookieOptions() };
+                var r = new SaveRequest { Info = info, Folder = d, Mode = "video", Quality = q };
                 var cts = new CancellationTokenSource();
                 Check.Throws<OperationCanceledException>(() => Downloader.Save(r, p => { if (p.Percent > 5) cts.Cancel(); }, cts.Token), "cancelled");
                 Thread.Sleep(500);

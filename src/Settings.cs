@@ -13,10 +13,6 @@ namespace JupJup {
         public string Mode = "video";
         public string QualityKey = "best";
         public string AudioFormat = "mp3";
-        public string CookiesFile;
-        public bool CookiesFromFirefox;
-
-        public CookieOptions Cookies() { return new CookieOptions { CookiesFile = CookiesFile, FromFirefox = CookiesFromFirefox }; }
 
         public static Settings Load(string keyPath) {
             string folder = Get(keyPath, "Folder");
@@ -25,9 +21,7 @@ namespace JupJup {
                 Folder = folder,
                 Mode = Get(keyPath, "Mode") == "audio" ? "audio" : "video",
                 QualityKey = Get(keyPath, "Quality") ?? "best",
-                AudioFormat = Get(keyPath, "AudioFormat") ?? "mp3",
-                CookiesFile = Get(keyPath, "CookiesFile"),
-                CookiesFromFirefox = (Registry.GetValue(keyPath, "CookiesFromFirefox", 0) as int?) == 1
+                AudioFormat = Get(keyPath, "AudioFormat") ?? "mp3"
             };
         }
 
@@ -36,8 +30,6 @@ namespace JupJup {
             Registry.SetValue(keyPath, "Mode", Mode ?? "video");
             Registry.SetValue(keyPath, "Quality", QualityKey ?? "best");
             Registry.SetValue(keyPath, "AudioFormat", AudioFormat ?? "mp3");
-            Registry.SetValue(keyPath, "CookiesFile", CookiesFile ?? "");
-            Registry.SetValue(keyPath, "CookiesFromFirefox", CookiesFromFirefox ? 1 : 0, RegistryValueKind.DWord);
         }
 
         private static string Get(string keyPath, string name) {

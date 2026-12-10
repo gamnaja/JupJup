@@ -9,7 +9,7 @@ using System.Threading;
 
 namespace JupJup {
     /// <summary>Saves what a lookup found.</summary>
-    internal static partial class Downloader {
+    internal static class Downloader {
         public const string WorkDirName = ".JupJup-partial";
         // ASCII-only progress protocol.
         private const string ProgressTemplate = "download:SAVING %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s";
@@ -38,8 +38,7 @@ namespace JupJup {
                 "--progress-template", ProgressTemplate, "--progress-template", "postprocess:PROCESSING",
                 "--print", "after_move:FINAL %(filepath)j",
                 "-o", "%(title).95B [%(id)s].%(ext)s" };
-            if (deno != null && Probe.IsYouTube(r.Info.Url)) { a.Add("--js-runtimes"); a.Add("deno:" + deno); }
-            a.AddRange((r.Cookies ?? new CookieOptions()).YtDlpArgs());
+            if (deno != null) { a.Add("--js-runtimes"); a.Add("deno:" + deno); }
             return a;
         }
 
@@ -106,14 +105,13 @@ namespace JupJup {
         public static SaveResult Save(SaveRequest r, Action<Progress> onProgress, CancellationToken ct) {
             string work = PrepareFolder(r.Folder);
             using (FolderLock.Acquire(r.Folder)) {
-                if (r.Mode == "items") return SaveItems(r, work, onProgress, ct);
                 return SaveMedia(r, work, onProgress, ct);
             }
         }
 
         private static SaveResult SaveMedia(SaveRequest r, string work, Action<Progress> onProgress, CancellationToken ct) {
             string ytdlp = Require("yt-dlp"), ffmpeg = Require("ffmpeg"), ffprobe = Require("ffprobe");
-            string deno = Probe.IsYouTube(r.Info.Url) ? Require("deno") : null;
+            string deno = Require("deno");
             var args = r.Mode == "audio" ? AudioArgs(r, ffmpeg, deno) : VideoArgs(r, ffmpeg, deno);
             var finals = new List<string>();
             var errors = new List<string>();
@@ -135,7 +133,7 @@ namespace JupJup {
             if (finals.Count == 0) throw new InvalidOperationException(Strings.SaveFailed(Strings.NoFinishedFile));
             onProgress(new Progress { Phase = "verify" });
             var result = new SaveResult();
-            foreach (var staged in finals) result.Files.Add(Publish(r, staged, ffprobe, result));
+            foreach (var staged in finals) result.Files.Add(Publish(r, staged, ffprobe));
             TryRemoveEmpty(work);
             return result;
         }
@@ -171,7 +169,7 @@ namespace JupJup {
             return facts;
         }
 
-        private static SavedFile Publish(SaveRequest r, string staged, string ffprobe, SaveResult result) {
+        private static SavedFile Publish(SaveRequest r, string staged, string ffprobe) {
             var facts = ProbeFile(ffprobe, staged);
             string ext = Path.GetExtension(staged).TrimStart('.');
             string name; var saved = new SavedFile { Kind = r.Mode };
@@ -196,8 +194,6 @@ namespace JupJup {
             if (File.Exists(dest)) TryDelete(staged);      // same name = same resolution, codec and container: already saved
             else File.Move(staged, dest);
             saved.Path = dest; saved.Bytes = new FileInfo(dest).Length;
-            if (!BackupIndex.TryAppend(r.Folder, new IndexEntry { url = r.Info.Url, file = name, savedAt = BackupIndex.Now(), kind = saved.Kind,
-                width = saved.Width, height = saved.Height, codec = saved.Codec })) result.IndexFailed = true;
             return saved;
         }
 

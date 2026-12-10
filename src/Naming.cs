@@ -31,9 +31,5 @@ namespace JupJup {
         public static string AudioName(string title, string id, string codecLabel, string ext) {
             return SafeTitle(title) + " [" + SafeTitle(id) + "] [" + codecLabel + "]." + ext;
         }
-
-        public static string ImageName(string postId, int index, string ext) {
-            return SafeTitle(postId) + "_" + index.ToString("00", CultureInfo.InvariantCulture) + "." + ext;
-        }
     }
 }

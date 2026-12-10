@@ -1,7 +1,0 @@
-[
-  [2, {"category": "instagram", "subcategory": "post", "post_shortcode": "SAMPLEPOST1", "description": "fixture post", "username": "fixture"}],
-  [3, "https://scontent.example.com/v/a1.jpg?stp=1", {"category": "instagram", "post_shortcode": "SAMPLEPOST1", "num": 1, "extension": "jpg", "display_url": "https://scontent.example.com/v/a1.jpg?stp=1", "description": "fixture post"}],
-  [3, "https://scontent.example.com/v/a2.jpg?stp=1", {"category": "instagram", "post_shortcode": "SAMPLEPOST1", "num": 2, "extension": "jpg", "display_url": "https://scontent.example.com/v/a2.jpg?stp=1"}],
-  [3, "https://scontent.example.com/v/v3.mp4?x=1", {"category": "instagram", "post_shortcode": "SAMPLEPOST1", "num": 3, "extension": "mp4", "video_url": "https://scontent.example.com/v/v3.mp4?x=1", "display_url": "https://scontent.example.com/v/v3thumb.jpg"}],
-  [3, "https://scontent.example.com/v/a4.webp", {"category": "instagram", "post_shortcode": "SAMPLEPOST1", "num": 4, "extension": "webp", "display_url": "https://scontent.example.com/v/a4.webp"}]
-]

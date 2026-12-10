@@ -17,7 +17,6 @@ namespace JupJup.Tests {
                 var cases = new[] {
                     new[] { @"DenoLand.Deno_x\deno.exe", "deno" },
                     new[] { @"Gyan.FFmpeg_x\ffmpeg-7\bin\ffprobe.exe", "ffprobe" },
-                    new[] { Tools.GalleryDlId + @"_x\gallery-dl.exe", "gallery-dl" },
                 };
                 foreach (var c in cases) {
                     string p = Path.Combine(root, c[0]);
@@ -29,8 +28,8 @@ namespace JupJup.Tests {
             } finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
         }
 
-        public static void GalleryDlId_IsWingetId() {
-            Check.Equal("mikf.gallery-dl", Tools.GalleryDlId, "winget id");
+        public static void Tools_Names_NoGalleryDl() {
+            Check.Equal("yt-dlp,ffmpeg,ffprobe,deno", string.Join(",", Tools.Names), "tools");
         }
     }
 }

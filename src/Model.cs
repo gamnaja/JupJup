@@ -14,31 +14,19 @@ namespace JupJup {
         public override string ToString() { return Label; }
     }
 
-    internal sealed class MediaItem {
-        public string Kind;           // video | image
-        public string Url;
-        public string ThumbnailUrl;
-        public string Id;
-        public string Extension;
-        public int Index;
-        public bool Selected;
-        public MediaItem() { Selected = true; }
-    }
-
-    internal enum LinkKind { Video, Images, Mixed, Error }
+    internal enum LinkKind { Video, Error }
 
     internal sealed class SaveRequest {
         public LinkInfo Info;
         public string Folder;
-        public string Mode;           // video | audio | items
+        public string Mode;           // video | audio
         public QualityOption Quality;
         public string AudioFormat;    // mp3 | wav | original
-        public CookieOptions Cookies = new CookieOptions();
     }
 
     internal sealed class SavedFile {
         public string Path;
-        public string Kind;           // video | audio | image
+        public string Kind;           // video | audio
         public int Width;
         public int Height;
         public string Codec;          // AV1 | VP9 | H.264 | MP3 | WAV | Opus ...
@@ -48,7 +36,6 @@ namespace JupJup {
     internal sealed class SaveResult {
         public List<SavedFile> Files = new List<SavedFile>();
         public bool QualityFellBack;
-        public bool IndexFailed;      // media saved, but .jupjup-index.json could not be written
     }
 
     internal sealed class Progress {
@@ -56,19 +43,6 @@ namespace JupJup {
         public string Speed;
         public string Eta;
         public string Phase;          // lookup | download | process | verify
-    }
-
-    /// <summary>Login connection. Only the path or the browser name is passed on; cookie content is never read here.</summary>
-    internal sealed class CookieOptions {
-        public string CookiesFile;
-        public bool FromFirefox;
-        public List<string> YtDlpArgs() { return Args(); }
-        public List<string> GalleryDlArgs() { return Args(); }
-        private List<string> Args() {
-            if (!string.IsNullOrEmpty(CookiesFile)) return new List<string> { "--cookies", CookiesFile };
-            if (FromFirefox) return new List<string> { "--cookies-from-browser", "firefox" };
-            return new List<string>();
-        }
     }
 
     internal sealed class LinkInfo {
@@ -80,10 +54,8 @@ namespace JupJup {
         public double DurationSec;
         public string ThumbnailUrl;
         public List<QualityOption> Qualities = new List<QualityOption>();
-        public List<MediaItem> Items = new List<MediaItem>();
         public string Error;
         public string AudioFormatId;
         public string AudioCodec;
-        public bool NeedsLogin;
     }
 }

@@ -8,17 +8,15 @@ using Microsoft.Win32;
 namespace JupJup {
     internal enum WingetOutcome { Ready, Locate, Failed }
 
-    /// <summary>Finds yt-dlp, ffmpeg, ffprobe, deno and gallery-dl, and installs missing ones with winget.</summary>
+    /// <summary>Finds yt-dlp, ffmpeg, ffprobe and deno, and installs missing ones with winget.</summary>
     internal static class Tools {
-        public const string GalleryDlId = "mikf.gallery-dl";
-        public static readonly string[] Names = { "yt-dlp", "ffmpeg", "ffprobe", "deno", "gallery-dl" };
+        public static readonly string[] Names = { "yt-dlp", "ffmpeg", "ffprobe", "deno" };
 
         private static string PackageId(string tool) {
             switch (tool) {
                 case "deno": return "DenoLand.Deno";
                 case "ffmpeg": case "ffprobe": return "Gyan.FFmpeg";
                 case "yt-dlp": return "yt-dlp.yt-dlp";
-                case "gallery-dl": return GalleryDlId;
                 default: return null;
             }
         }

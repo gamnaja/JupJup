@@ -27,21 +27,13 @@ namespace JupJup {
                 }
                 return Screenshots(args[1]);
             }
-            if (args.Length == 1 && args[0] == "--install") return Guarded(Installer.Install);
-            if (args.Length == 1 && args[0] == "--uninstall") return Guarded(Installer.Uninstall);
             var app = new Application();
             try {
                 var settings = Settings.Load(Settings.KeyPath);
                 var main = new MainWindow(settings);
-                bool installed = Installer.RunningInstalled(System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName);
-                main.Window.ContentRendered += delegate { if (installed) main.CheckTools(); else main.OfferInstall(); };
+                main.Window.ContentRendered += delegate { main.CheckTools(); };
                 return app.Run(main.Window);
             } catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, Strings.AppName); return 1; }
-        }
-
-        private static int Guarded(Func<int> action) {
-            try { return action(); }
-            catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, Strings.AppName); return 1; }
         }
 
         // Renders screens ①–⑥ with sample data so the look can be checked without network or clicks.

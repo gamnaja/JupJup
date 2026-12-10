@@ -23,12 +23,12 @@ namespace JupJup {
         public readonly Window Window;
         private readonly Settings settings;
         private readonly TextBox url;
-        private readonly TextBlock placeholder, foundTitle, itemsHeader, progressText, message, messageIcon, folderText;
-        private readonly FrameworkElement linkEdit, found, choiceRow, itemsRow, progressRow, messageBox;
+        private readonly TextBlock placeholder, foundTitle, progressText, message, messageIcon, folderText;
+        private readonly FrameworkElement linkEdit, found, choiceRow, progressRow, messageBox;
         private readonly Border thumb;
         private readonly ComboBox choice;
         private readonly RadioButton modeVideo, modeAudio;
-        private readonly WrapPanel itemsPanel, messageActions;
+        private readonly WrapPanel messageActions;
         private readonly ProgressBar bar;
         private readonly Button saveBtn;
         private readonly DispatcherTimer debounce;
@@ -47,7 +47,7 @@ namespace JupJup {
             Window.Title = Strings.AppName;
             Get<TextBlock>("AppTitle").Text = Strings.AppName;
             Get<Button>("CloseBtn").ToolTip = Strings.Close;
-            Get<Button>("GearBtn").ToolTip = Strings.LoginConnect;
+            Get<Button>("GearBtn").ToolTip = Strings.Settings;
             Get<Button>("PasteBtn").Content = Strings.Paste;
             placeholder.Text = Strings.LinkPlaceholder;
             AutomationNameOf(url, Strings.Link);
@@ -55,7 +55,6 @@ namespace JupJup {
             modeVideo.Content = Strings.ModeVideo;
             modeAudio.Content = Strings.ModeAudio;
             AutomationNameOf(choice, Strings.Quality);
-            Get<Button>("SelectAll").Content = Strings.SelectAll;
             Get<Button>("CancelBtn").Content = Strings.Cancel;
             saveBtn.Content = Strings.Save;
         }
@@ -65,13 +64,13 @@ namespace JupJup {
             using (var xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("ui.xaml"))
                 Window = (Window)XamlReader.Load(xaml);
             url = Get<TextBox>("Url"); placeholder = Get<TextBlock>("Placeholder"); foundTitle = Get<TextBlock>("FoundTitle");
-            itemsHeader = Get<TextBlock>("ItemsHeader"); progressText = Get<TextBlock>("ProgressText");
+            progressText = Get<TextBlock>("ProgressText");
             message = Get<TextBlock>("Message"); messageIcon = Get<TextBlock>("MessageIcon"); folderText = Get<TextBlock>("FolderText");
             linkEdit = Get<FrameworkElement>("LinkEdit"); found = Get<FrameworkElement>("Found"); choiceRow = Get<FrameworkElement>("ChoiceRow");
-            itemsRow = Get<FrameworkElement>("ItemsRow"); progressRow = Get<FrameworkElement>("ProgressRow"); messageBox = Get<FrameworkElement>("MessageBox");
+            progressRow = Get<FrameworkElement>("ProgressRow"); messageBox = Get<FrameworkElement>("MessageBox");
             thumb = Get<Border>("Thumb"); choice = Get<ComboBox>("Choice");
             modeVideo = Get<RadioButton>("ModeVideo"); modeAudio = Get<RadioButton>("ModeAudio");
-            itemsPanel = Get<WrapPanel>("ItemsPanel"); messageActions = Get<WrapPanel>("MessageActions");
+            messageActions = Get<WrapPanel>("MessageActions");
             bar = Get<ProgressBar>("Bar"); saveBtn = Get<Button>("SaveBtn");
             Localize();
 
@@ -89,10 +88,8 @@ namespace JupJup {
             modeVideo.Checked += delegate { if (info != null && info.Kind == LinkKind.Video) ShowChoices(UiState.Video); };
             modeAudio.Checked += delegate { if (info != null && info.Kind == LinkKind.Video) ShowChoices(UiState.Audio); };
             choice.SelectionChanged += delegate { fellBack = false; };
-            Get<Button>("SelectAll").Click += delegate { ToggleAll(); };
             Get<Button>("CancelBtn").Click += delegate { if (saveCts != null) saveCts.Cancel(); };
             Get<Button>("FolderBtn").Click += delegate { PickFolder(); };
-            Get<Button>("GearBtn").Click += delegate { OpenCookieDialog(); };
             Get<Button>("CloseBtn").Click += delegate { Window.Close(); };
             saveBtn.Click += async delegate { await Save(); };
             Get<Border>("Shell").MouseLeftButtonDown += (s, e) => {
@@ -147,17 +144,15 @@ namespace JupJup {
 
         private void SetState(UiState s) {
             state = s;
-            bool hasInfo = s == UiState.Video || s == UiState.Audio || s == UiState.Items || s == UiState.Saving || s == UiState.Done;
+            bool hasInfo = s == UiState.Video || s == UiState.Audio || s == UiState.Saving || s == UiState.Done;
             SetVisible(linkEdit, !hasInfo); SetVisible(found, hasInfo);
             SetVisible(choiceRow, s == UiState.Video || s == UiState.Audio);
-            SetVisible(itemsRow, s == UiState.Items);
             SetVisible(progressRow, s == UiState.Saving || s == UiState.LookingUp);
             Get<Button>("CancelBtn").Visibility = s == UiState.Saving ? Visibility.Visible : Visibility.Collapsed;
             Get<FrameworkElement>("Footer").Visibility = s == UiState.Done ? Visibility.Collapsed : Visibility.Visible;
             Get<Button>("FolderBtn").IsEnabled = s != UiState.Saving;
-            saveBtn.IsEnabled = s == UiState.Video || s == UiState.Audio || (s == UiState.Items && SelectedCount() > 0);
-            saveBtn.Content = UiText.SaveButton(s, SelectedCount(), info != null && info.Kind == LinkKind.Mixed);
-            if (s != UiState.Error && s != UiState.Done && s != UiState.NeedsTools && s != UiState.Install) HideMessage();
+            saveBtn.IsEnabled = s == UiState.Video || s == UiState.Audio;
+            if (s != UiState.Error && s != UiState.Done && s != UiState.NeedsTools) HideMessage();
         }
 
         // ---------- ① link ----------
@@ -186,7 +181,7 @@ namespace JupJup {
             SetState(UiState.LookingUp);
             bar.IsIndeterminate = true; progressText.Text = Strings.CheckingLink;
             LinkInfo result;
-            try { result = await Task.Run(() => Probe.Lookup(link, settings.Cookies(), cts.Token)); }
+            try { result = await Task.Run(() => Probe.Lookup(link, cts.Token)); }
             catch (OperationCanceledException) { return; }
             catch (Exception ex) { result = new LinkInfo { Kind = LinkKind.Error, Url = link, Error = ex.GetBaseException().Message }; }
             if (cts != lookupCts) return;
@@ -199,15 +194,13 @@ namespace JupJup {
             if (result.Kind == LinkKind.Error) {
                 SetState(UiState.Error);
                 var actions = new List<Button>();
-                if (result.NeedsLogin) actions.Add(Action(Strings.LoginConnect, OpenCookieDialog, true));
                 if (Tools.Missing().Count > 0) actions.Add(Action(Strings.InstallTools, InstallTools, true));
                 ShowMessage(result.Error ?? Strings.NeedsAttention, "!", "#C0392B", actions.ToArray());
                 return;
             }
             foundTitle.Text = result.Title ?? result.Url;
             SetThumb(thumb, result.ThumbnailUrl);
-            if (result.Kind == LinkKind.Video) ShowChoices(modeAudio.IsChecked == true ? UiState.Audio : UiState.Video);
-            else ShowItems();
+            ShowChoices(modeAudio.IsChecked == true ? UiState.Audio : UiState.Video);
         }
 
         private static void SetThumb(Border target, string src) {
@@ -258,65 +251,20 @@ namespace JupJup {
             return a.Split('.')[0].ToUpperInvariant();
         }
 
-        // ---------- ④ ----------
-        private int SelectedCount() { return info == null ? 0 : info.Items.Count(i => i.Selected); }
-
-        private void ShowItems() {
-            itemsPanel.Children.Clear();
-            int v = info.Items.Count(i => i.Kind == "video"), im = info.Items.Count - v;
-            string kinds = Strings.PostKinds(v, im);
-            itemsHeader.Text = Strings.PostHeader(info.Site, kinds);
-            foreach (var item in info.Items) itemsPanel.Children.Add(ItemTile(item));
-            SetState(UiState.Items);
-        }
-
-        private FrameworkElement ItemTile(MediaItem item) {
-            var tile = new Border { Width = 58, Height = 58, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 6, 6), Cursor = Cursors.Hand,
-                Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString("#FFD1DC"), (Color)ColorConverter.ConvertFromString("#A8E6FF"), 45) };
-            SetThumb(tile, item.ThumbnailUrl);
-            var badge = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 4, 0),
-                Child = new TextBlock { Text = "✓", Foreground = Brushes.White, FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
-            var kind = new TextBlock { Text = item.Kind == "video" ? "▶" : "", Foreground = Brushes.White, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center, Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 4, ShadowDepth = 0, Opacity = .6 } };
-            var grid = new Grid(); grid.Children.Add(kind); grid.Children.Add(badge);
-            var outer = new Border { Child = grid, Background = Brushes.Transparent };
-            tile.Child = outer;
-            Action paint = () => {
-                badge.Background = item.Selected ? (Brush)Window.FindResource("Accent") : new SolidColorBrush(Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF));
-                ((TextBlock)badge.Child).Text = item.Selected ? "✓" : "";
-                tile.Opacity = item.Selected ? 1 : .55;
-            };
-            paint();
-            tile.MouseLeftButtonUp += delegate { item.Selected = !item.Selected; paint(); SetState(UiState.Items); };
-            tile.ToolTip = Strings.ItemTip(item.Kind == "video", item.Index);
-            return tile;
-        }
-
-        private void ToggleAll() {
-            if (info == null) return;
-            bool all = info.Items.All(i => i.Selected);
-            foreach (var i in info.Items) i.Selected = !all;
-            ShowItems();
-        }
-
         // ---------- ⑤ / ⑥ ----------
         private async Task Save() {
             if (info == null || state == UiState.Saving) return;
-            var req = new SaveRequest { Info = info, Folder = settings.Folder, Cookies = settings.Cookies() };
-            string mode;
-            if (info.Kind == LinkKind.Video) {
-                mode = modeAudio.IsChecked == true ? "audio" : "video";
-                if (mode == "video") {
-                    var c = choice.SelectedItem as ChoiceItem;
-                    if (c == null || c.Quality == null) return;
-                    req.Quality = c.Quality;
-                } else {
-                    var a = choice.SelectedItem as ChoiceItem;
-                    req.AudioFormat = a == null ? "mp3" : a.Key;
-                    req.Quality = info.Qualities.FirstOrDefault();
-                }
-            } else mode = "items";
+            var req = new SaveRequest { Info = info, Folder = settings.Folder };
+            string mode = modeAudio.IsChecked == true ? "audio" : "video";
+            if (mode == "video") {
+                var c = choice.SelectedItem as ChoiceItem;
+                if (c == null || c.Quality == null) return;
+                req.Quality = c.Quality;
+            } else {
+                var a = choice.SelectedItem as ChoiceItem;
+                req.AudioFormat = a == null ? "mp3" : a.Key;
+                req.Quality = info.Qualities.FirstOrDefault();
+            }
             req.Mode = mode;
             bool usedFallback = fellBack && mode == "video";
             var cts = new CancellationTokenSource(); saveCts = cts;
@@ -335,13 +283,12 @@ namespace JupJup {
                 ShowMessage(UiText.Done(result, mode), "✓", "#2E9B5F",
                     Action(Strings.OpenFileLocation, RevealSaved, false), Action(Strings.NewLink, NewLink, true));
             } catch (OperationCanceledException) {
-                SetState(info.Kind == LinkKind.Video ? (mode == "audio" ? UiState.Audio : UiState.Video) : UiState.Items);
+                SetState(mode == "audio" ? UiState.Audio : UiState.Video);
                 ShowMessage(Strings.SaveCancelled, "■", "#666A7A");
             } catch (Exception ex) {
-                SetState(info.Kind == LinkKind.Video ? (mode == "audio" ? UiState.Audio : UiState.Video) : UiState.Items);
+                SetState(mode == "audio" ? UiState.Audio : UiState.Video);
                 string msg = ex.GetBaseException().Message;
                 var actions = new List<Button>();
-                if (msg == Strings.NeedsLogin) actions.Add(Action(Strings.LoginConnect, OpenCookieDialog, true));
                 if (msg.EndsWith(Strings.ClickInstallTools, StringComparison.Ordinal)) actions.Add(Action(Strings.InstallTools, InstallTools, true));
                 ShowMessage(msg, "!", "#C0392B", actions.ToArray());
             } finally { saveCts = null; cts.Dispose(); }
@@ -376,7 +323,7 @@ namespace JupJup {
             url.Focus();
         }
 
-        // ---------- folder / login / tools ----------
+        // ---------- folder / tools ----------
         private void PickFolder() {
             using (var picker = new Forms.FolderBrowserDialog()) {
                 picker.Description = Strings.PickFolder;
@@ -392,13 +339,6 @@ namespace JupJup {
             public Owner(Window w) { Handle = new System.Windows.Interop.WindowInteropHelper(w).Handle; }
         }
 
-        private void OpenCookieDialog() {
-            if (CookieDialog.Show(Window, settings)) {
-                TrySaveSettings();
-                if (info == null || info.Kind == LinkKind.Error) StartLookup();
-            }
-        }
-
         private async void InstallTools() {
             SetState(UiState.NeedsTools);
             ShowMessage(Strings.InstallingTools, "…", "#5B6CFF");
@@ -406,7 +346,7 @@ namespace JupJup {
             try { code = await Task.Run(() => Tools.InstallMissing()); }
             catch (Exception ex) { ShowMessage(Strings.ToolInstallFailed(ex.GetBaseException().Message), "!", "#C0392B", Action(Strings.Retry, InstallTools, true)); return; }
             if (code == 0) { ShowMessage(Strings.ToolsInstalled, "✓", "#2E9B5F"); if (IsLink(url.Text.Trim())) StartLookup(); else SetState(UiState.Empty); }
-            else ShowMessage(Strings.CheckInstaller, "!", "#C0392B", Action(Strings.Retry, InstallTools, true));
+            else ShowMessage(Strings.CheckInstallWindow, "!", "#C0392B", Action(Strings.Retry, InstallTools, true));
         }
 
         public void CheckTools() {
@@ -414,23 +354,6 @@ namespace JupJup {
             if (missing.Count == 0) return;
             SetState(UiState.NeedsTools);
             ShowMessage(Strings.ToolsMissingList(string.Join(", ", missing)), "!", "#C0392B", Action(Strings.InstallTools, InstallTools, true));
-        }
-
-        public void OfferInstall() {
-            SetState(UiState.Install);
-            ShowMessage(Strings.InstallOffer, "↓", "#5B6CFF",
-                Action(Strings.JustRun, () => { SetState(UiState.Empty); CheckTools(); }, false),
-                Action(Strings.Install, RunInstall, true));
-        }
-
-        private async void RunInstall() {
-            ShowMessage(Strings.Installing, "…", "#5B6CFF");
-            int code;
-            try { code = await Task.Run(() => Installer.Install()); }
-            catch (Exception ex) { ShowMessage(Strings.InstallFailed(ex.GetBaseException().Message), "!", "#C0392B", Action(Strings.Retry, RunInstall, true)); return; }
-            if (code == 0) Window.Close();   // the installed copy has been started
-            else ShowMessage(Strings.InstallDeclined, "!", "#C0392B",
-                Action(Strings.JustRun, () => { SetState(UiState.Empty); CheckTools(); }, false), Action(Strings.Retry, RunInstall, true));
         }
 
         private void TrySaveSettings() {
@@ -446,14 +369,9 @@ namespace JupJup {
                 new QualityOption { Key = "compat", Label = Strings.Compat(1080), Detail = "H.264", ShortEdge = 1080, IsCompat = true } };
             var video = new LinkInfo { Kind = LinkKind.Video, Url = "https://youtu.be/x", Title = "Sample video", Qualities = q, AudioCodec = "opus" };
             switch (n) {
-                case 7: OfferInstall(); break;
                 case 1: SetState(UiState.Empty); break;
                 case 2: modeVideo.IsChecked = true; ShowInfo(video); break;
                 case 3: modeAudio.IsChecked = true; ShowInfo(video); break;
-                case 4:
-                    var post = new LinkInfo { Kind = LinkKind.Images, Url = "https://instagram.com/p/x", Site = "instagram", Title = Strings.Post };
-                    for (int i = 1; i <= 3; i++) post.Items.Add(new MediaItem { Kind = "image", Index = i });
-                    ShowInfo(post); break;
                 case 5:
                     modeVideo.IsChecked = true; ShowInfo(video); SetState(UiState.Saving);
                     OnProgress(new Progress { Phase = "download", Percent = 62, Speed = "8.4MiB/s", Eta = "00:12" }); break;
