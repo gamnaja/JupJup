@@ -62,7 +62,7 @@ namespace JupJup.Tests {
         public static void Source_NoRemovedFeatures() {
             var hits = new List<string>();
             foreach (var f in Directory.GetFiles("src", "*.cs").Concat(Directory.GetFiles("ui")))
-                foreach (var word in new[] { "gallery", "CookieOptions", "CookieDialog", "Installer", "BackupIndex", "jupjup-index" })
+                foreach (var word in new[] { "gallery", "CookieOptions", "CookieDialog", "Installer.", "class Installer", "BackupIndex", "jupjup-index" })
                     if (File.ReadAllText(f, Encoding.UTF8).IndexOf(word, StringComparison.Ordinal) >= 0) hits.Add(Path.GetFileName(f) + ": " + word);
             Check.True(hits.Count == 0, "removed features still referenced:\n" + string.Join("\n", hits));
         }

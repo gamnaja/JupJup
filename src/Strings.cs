@@ -96,11 +96,13 @@ namespace JupJup {
         public static string Verifying { get { return T("받은 파일을 확인하고 있어요…", "Checking the downloaded file…"); } }
         public static string Downloading { get { return T("받고 있어요…", "Downloading…"); } }
         public static string PickFolder { get { return T("영상과 소리를 저장할 폴더를 골라 주세요.", "Pick the folder to save videos and audio to."); } }
-        public static string InstallingTools { get { return T("도구를 설치하고 있어요. 열린 설치 창을 확인해 주세요.", "Installing tools. Follow the installer window that opened."); } }
+        public static string InstallingTools { get { return T("도구를 설치하고 있어요. 몇 분 걸릴 수 있어요.", "Installing tools. This can take a few minutes."); } }
+        public static string InstallingStep(int i, int n, string name) { return T("도구를 설치하고 있어요 (", "Installing tools (") + i + "/" + n + "): " + name + "…"; }
+        public static string WingetMissing { get { return T("이 PC에 winget(앱 설치 관리자)이 없어서 도구를 설치할 수 없어요. Microsoft Store에서 '앱 설치 관리자'를 설치한 뒤 다시 해 주세요.", "winget (App Installer) isn't available on this PC, so the tools can't be installed. Install \"App Installer\" from the Microsoft Store, then try again."); } }
         public static string ToolInstallFailed(string detail) { return T("도구 설치를 시작하지 못했어요.\n", "Couldn't start installing tools.\n") + detail; }
         public static string Retry { get { return T("다시 설치", "Try again"); } }
         public static string ToolsInstalled { get { return T("도구 설치를 마쳤어요!", "Tools installed!"); } }
-        public static string CheckInstallWindow { get { return T("설치 창의 메시지를 확인해 주세요. 설치 후에도 안 되면 앱을 다시 열어 주세요.", "Check the installer window. If it still doesn't work, reopen the app."); } }
+        public static string ToolsNotInstalled { get { return T("도구를 다 설치하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요. 그래도 안 되면 앱을 다시 열어 주세요.", "Some tools couldn't be installed. Check your internet connection and try again. If it still doesn't work, reopen the app."); } }
         public static string ToolsMissingList(string list) { return T("필요한 도구가 없어요: ", "Missing tools: ") + list; }
 
         // ---- settings window ----

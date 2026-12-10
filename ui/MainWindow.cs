@@ -389,10 +389,12 @@ namespace JupJup {
             SetState(UiState.NeedsTools);
             ShowMessage(Strings.InstallingTools, "…", "#5B6CFF");
             int code;
-            try { code = await Task.Run(() => Tools.InstallMissing()); }
+            Action<int, int, string> step = (i, n, name) =>
+                Window.Dispatcher.BeginInvoke(new Action(() => ShowMessage(Strings.InstallingStep(i, n, name), "…", "#5B6CFF")));
+            try { code = await Task.Run(() => Tools.InstallMissing(step)); }
             catch (Exception ex) { ShowMessage(Strings.ToolInstallFailed(ex.GetBaseException().Message), "!", "#C0392B", Action(Strings.Retry, InstallTools, true)); return; }
             if (code == 0) { ShowMessage(Strings.ToolsInstalled, "✓", "#2E9B5F"); if (IsLink(url.Text.Trim())) StartLookup(); else SetState(UiState.Empty); }
-            else ShowMessage(Strings.CheckInstallWindow, "!", "#C0392B", Action(Strings.Retry, InstallTools, true));
+            else ShowMessage(code == 2 ? Strings.WingetMissing : Strings.ToolsNotInstalled, "!", "#C0392B", Action(Strings.Retry, InstallTools, true));
         }
 
         public void CheckTools() {

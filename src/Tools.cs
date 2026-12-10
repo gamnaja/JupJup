@@ -97,8 +97,18 @@ namespace JupJup {
 
         public static List<string> Missing() { return Names.Where(n => Find(n) == null).ToList(); }
 
-        /// <summary>Opens a visible winget window for each missing package. Returns 0 when everything is found afterwards.</summary>
-        public static int InstallMissing() {
+        public static string[] WingetArgs(string id) {
+            return new[] { "install", "--exact", "--id", id, "--silent", "--disable-interactivity",
+                           "--accept-source-agreements", "--accept-package-agreements" };
+        }
+
+        private static string FriendlyName(string id) {
+            switch (id) { case "yt-dlp.yt-dlp": return "yt-dlp"; case "Gyan.FFmpeg": return "FFmpeg"; case "DenoLand.Deno": return "Deno"; default: return id; }
+        }
+
+        /// <summary>Installs missing packages with winget, hidden (no console window), one after another.
+        /// step(i, n, name) is called before each. Returns 0 when everything is found afterwards, 2 without winget.</summary>
+        public static int InstallMissing(Action<int, int, string> step) {
             string winget = Find("winget");
             if (winget == null) {
                 string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
@@ -106,10 +116,10 @@ namespace JupJup {
                 if (alias != null && File.Exists(alias)) winget = alias;
             }
             if (winget == null) return 2;
-            foreach (var id in Missing().Select(PackageId).Distinct()) {
-                var info = new ProcessStartInfo(winget,
-                    "install --exact --id " + id + " --accept-source-agreements --accept-package-agreements") { UseShellExecute = false };
-                using (var p = Process.Start(info)) p.WaitForExit();
+            var ids = Missing().Select(PackageId).Distinct().ToList();
+            for (int i = 0; i < ids.Count; i++) {
+                if (step != null) step(i + 1, ids.Count, FriendlyName(ids[i]));
+                Proc.Run(winget, WingetArgs(ids[i]), null, null, line => { }, System.Threading.CancellationToken.None);
             }
             return Missing().Count == 0 ? 0 : 1;
         }
