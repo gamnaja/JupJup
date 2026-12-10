@@ -65,11 +65,18 @@ namespace JupJup.Tests {
             Check.True(!a.Contains("--audio-format"), "original keeps codec");
         }
 
-        public static void Save_MissingDrive_ThrowsFriendly() {
+        public static void Save_MissingDrive_ThrowsFolderProblem() {
             char letter = "QRSTUVWXYZ".First(c => !Directory.Exists(c + @":\"));
             var r = Request("video", letter + @":\none");
-            try { Downloader.Save(r, p => { }, CancellationToken.None); throw new CheckFailed("did not throw"); }
-            catch (InvalidOperationException ex) { Check.True(ex.Message.StartsWith("저장 폴더를 열 수 없어", StringComparison.Ordinal), ex.Message); }
+            Exception seen = null;
+            try { Downloader.Save(r, p => { }, CancellationToken.None); } catch (Exception ex) { seen = ex; }
+            Check.True(seen is FolderProblem, "folder problem type: " + seen);
+            Check.True(seen.Message.Contains(letter + @":\"), "names the drive: " + seen.Message);
+            Check.Equal(seen.Message, seen.GetBaseException().Message, "friendly text is the base message (no raw inner exception)");
+        }
+
+        public static void PrepareFolder_Relative_IsFolderProblem() {
+            Check.Throws<FolderProblem>(() => Downloader.PrepareFolder("relative"), "relative path");
         }
 
         public static void AudioLabel_Cases() {

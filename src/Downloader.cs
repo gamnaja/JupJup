@@ -83,17 +83,17 @@ namespace JupJup {
 
         /// <summary>Checks and creates the save folder and its partial-download folder before any tool runs.</summary>
         internal static string PrepareFolder(string folder) {
-            if (!IsFolderPath(folder)) throw new InvalidOperationException(Strings.FolderBadPath);
+            if (!IsFolderPath(folder)) throw new FolderProblem(Strings.FolderBadPath);
             try {
                 string root = Path.GetPathRoot(folder);
-                if (!Directory.Exists(root)) throw new DirectoryNotFoundException(Strings.DriveMissing(root));
+                if (!Directory.Exists(root)) throw new FolderProblem(Strings.DriveMissing(root));
                 Directory.CreateDirectory(folder);
                 string work = Path.Combine(folder, WorkDirName);
                 var dir = Directory.CreateDirectory(work);
                 dir.Attributes |= FileAttributes.Hidden;
                 return work;
-            } catch (IOException ex) { throw new InvalidOperationException(Strings.FolderCantOpen(ex.Message), ex); }
-              catch (UnauthorizedAccessException ex) { throw new InvalidOperationException(Strings.FolderNoWrite, ex); }
+            } catch (IOException ex) { throw new FolderProblem(Strings.FolderCantOpen(ex.Message)); }
+              catch (UnauthorizedAccessException) { throw new FolderProblem(Strings.FolderNoWrite); }
         }
 
         internal static string Require(string tool) {
@@ -200,5 +200,12 @@ namespace JupJup {
         internal static void TryDelete(string file) {
             try { if (File.Exists(file)) File.Delete(file); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
+    }
+}
+
+namespace JupJup {
+    /// <summary>The save folder can't be used; the window offers to pick another. Carries no inner exception so the friendly text is what the user sees.</summary>
+    internal sealed class FolderProblem : Exception {
+        public FolderProblem(string message) : base(message) { }
     }
 }

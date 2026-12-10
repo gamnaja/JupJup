@@ -44,8 +44,9 @@ namespace JupJup {
 
         /// <summary>The XAML carries no words; everything the user reads comes from Strings.</summary>
         private void Localize() {
-            Window.Title = Strings.AppName;
+            Window.Title = Strings.WindowTitle;
             Get<TextBlock>("AppTitle").Text = Strings.AppName;
+            Get<TextBlock>("AppSubtitle").Text = Strings.Subtitle;
             Get<Button>("CloseBtn").ToolTip = Strings.Close;
             Get<Button>("GearBtn").ToolTip = Strings.Settings;
             Get<Button>("PasteBtn").Content = Strings.Paste;
@@ -57,6 +58,18 @@ namespace JupJup {
             AutomationNameOf(choice, Strings.Quality);
             Get<Button>("CancelBtn").Content = Strings.Cancel;
             saveBtn.Content = Strings.Download;
+        }
+
+        /// <summary>After a language change: redraw every word, keep what the user picked.</summary>
+        private void Relocalize() {
+            Localize();
+            UpdateFolderLabel();
+            if (state == UiState.Video || state == UiState.Audio) {
+                var kept = choice.SelectedItem as ChoiceItem;
+                ShowChoices(state);
+                if (kept != null)
+                    foreach (var o in choice.Items) { var c = o as ChoiceItem; if (c != null && c.Key == kept.Key) choice.SelectedItem = c; }
+            } else if (state == UiState.NeedsFolder || state == UiState.Empty) SetState(state);
         }
 
         public MainWindow(Settings settings) {
@@ -90,6 +103,7 @@ namespace JupJup {
             choice.SelectionChanged += delegate { fellBack = false; };
             Get<Button>("CancelBtn").Click += delegate { if (saveCts != null) saveCts.Cancel(); };
             Get<Button>("FolderBtn").Click += delegate { PickFolder(); };
+            Get<Button>("GearBtn").Click += delegate { OpenSettings(); };
             Get<Button>("CloseBtn").Click += delegate { Window.Close(); };
             saveBtn.Click += async delegate { await Save(); };
             Get<Border>("Shell").MouseLeftButtonDown += (s, e) => {
@@ -118,7 +132,7 @@ namespace JupJup {
                 && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
         }
         private void UpdateFolderLabel() {
-            string name = Path.GetFileName((settings.Folder ?? "").TrimEnd('\\'));
+            string name = settings.Folder == null ? Strings.FolderNotSet : Path.GetFileName(settings.Folder.TrimEnd('\\'));
             if (string.IsNullOrEmpty(name)) name = settings.Folder;
             folderText.Text = Strings.SaveTo(name);
             Get<Button>("FolderBtn").ToolTip = settings.Folder;
@@ -151,8 +165,11 @@ namespace JupJup {
             Get<Button>("CancelBtn").Visibility = s == UiState.Saving ? Visibility.Visible : Visibility.Collapsed;
             Get<FrameworkElement>("Footer").Visibility = s == UiState.Done ? Visibility.Collapsed : Visibility.Visible;
             Get<Button>("FolderBtn").IsEnabled = s != UiState.Saving;
-            saveBtn.IsEnabled = s == UiState.Video || s == UiState.Audio;
+            saveBtn.IsEnabled = (s == UiState.Video || s == UiState.Audio) && settings.Folder != null;
             if (s != UiState.Error && s != UiState.Done && s != UiState.NeedsTools) HideMessage();
+            // No save folder yet: keep asking for one; nothing can be downloaded until it is picked.
+            if (settings.Folder == null && (s == UiState.Empty || s == UiState.Video || s == UiState.Audio || s == UiState.NeedsFolder))
+                ShowMessage(Strings.ChooseFolderFirst, "📁", "#5B6CFF", Action(Strings.ChooseFolder, PickFolder, true));
         }
 
         // ---------- ① link ----------
@@ -285,6 +302,9 @@ namespace JupJup {
             } catch (OperationCanceledException) {
                 SetState(mode == "audio" ? UiState.Audio : UiState.Video);
                 ShowMessage(Strings.SaveCancelled, "■", "#666A7A");
+            } catch (FolderProblem ex) {
+                SetState(mode == "audio" ? UiState.Audio : UiState.Video);
+                ShowMessage(ex.Message, "!", "#C0392B", Action(Strings.ChooseFolder, PickFolder, true));
             } catch (Exception ex) {
                 SetState(mode == "audio" ? UiState.Audio : UiState.Video);
                 string msg = ex.GetBaseException().Message;
@@ -329,10 +349,25 @@ namespace JupJup {
                 picker.Description = Strings.PickFolder;
                 if (Directory.Exists(settings.Folder)) picker.SelectedPath = settings.Folder;
                 if (picker.ShowDialog(new Owner(Window)) == Forms.DialogResult.OK) {
+                    bool first = settings.Folder == null;
                     settings.Folder = picker.SelectedPath;
                     UpdateFolderLabel(); TrySaveSettings();
+                    if (state == UiState.NeedsFolder || state == UiState.Empty) { SetState(UiState.Empty); if (first) CheckTools(); }
+                    else if (state == UiState.Video || state == UiState.Audio) SetState(state);   // re-enables Download, clears the folder message
                 }
             }
+        }
+
+        /// <summary>Called once the window is shown: a save folder comes first, then the tools.</summary>
+        public void Start() {
+            if (settings.Folder == null) SetState(UiState.NeedsFolder); else CheckTools();
+        }
+
+        private void OpenSettings() {
+            if (!SettingsDialog.Show(Window, settings)) return;
+            Strings.Apply(settings.Language);
+            TrySaveSettings();
+            Relocalize();
         }
         private sealed class Owner : Forms.IWin32Window {
             public IntPtr Handle { get; private set; }
@@ -372,13 +407,15 @@ namespace JupJup {
                 case 1: SetState(UiState.Empty); break;
                 case 2: modeVideo.IsChecked = true; ShowInfo(video); break;
                 case 3: modeAudio.IsChecked = true; ShowInfo(video); break;
-                case 5:
+                case 4:
                     modeVideo.IsChecked = true; ShowInfo(video); SetState(UiState.Saving);
                     OnProgress(new Progress { Phase = "download", Percent = 62, Speed = "8.4MiB/s", Eta = "00:12" }); break;
-                case 6:
+                case 5:
                     info = video; foundTitle.Text = video.Title; SetState(UiState.Done);
                     var r = new SaveResult(); r.Files.Add(new SavedFile { Kind = "video", Width = 3840, Height = 2160, Codec = "AV1", Bytes = 432013312 });
                     ShowMessage(UiText.Done(r, "video"), "✓", "#2E9B5F", Action(Strings.OpenFileLocation, RevealSaved, false), Action(Strings.NewLink, NewLink, true)); break;
+                case 6: settings.Folder = null; UpdateFolderLabel(); Start(); break;
+                case 7: ShowInfo(new LinkInfo { Kind = LinkKind.Error, Url = "https://www.instagram.com/p/x/", Error = Strings.YouTubeOnly }); break;
             }
         }
     }

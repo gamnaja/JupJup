@@ -32,7 +32,7 @@ namespace JupJup {
                 var settings = Settings.Load(Settings.DefaultPath);
                 Strings.Apply(settings.Language);
                 var main = new MainWindow(settings);
-                main.Window.ContentRendered += delegate { main.CheckTools(); };
+                main.Window.ContentRendered += delegate { main.Start(); };
                 return app.Run(main.Window);
             } catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, Strings.AppName); return 1; }
         }

@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Linq;
 
 namespace JupJup {
-    internal enum UiState { Empty, LookingUp, Video, Audio, Saving, Done, Error, NeedsTools }
+    internal enum UiState { Empty, LookingUp, Video, Audio, Saving, Done, Error, NeedsTools, NeedsFolder }
 
     /// <summary>User-facing copy that depends on state.</summary>
     internal static class UiText {
