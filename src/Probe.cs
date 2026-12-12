@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -37,6 +38,8 @@ namespace JupJup {
                 DurationSec = Json.Num(d, "duration", 0), ThumbnailUrl = Json.Str(d, "thumbnail"),
                 Qualities = Formats.BuildOptions(formats), AudioFormatId = Formats.BestAudioId(formats)
             };
+            info.PreviewUrl = PreviewStreamUrl(formats);
+            info.Storyboard = Storyboard.FromFormats(formats);
             if (info.AudioFormatId != null) {
                 foreach (var o in formats) {
                     var f = o as IDictionary<string, object>;
@@ -49,6 +52,23 @@ namespace JupJup {
             info.Kind = info.Qualities.Count > 0 ? LinkKind.Video : LinkKind.Error;
             if (info.Kind == LinkKind.Error) info.Error = Strings.NoVideoFound;
             return info;
+        }
+
+        /// <summary>A single-file H.264+AAC stream of at most 480p, closest to 360p, that the window can play for the preview; null if none.</summary>
+        public static string PreviewStreamUrl(ArrayList formats) {
+            string best = null; int bestGap = int.MaxValue;
+            foreach (var o in formats) {
+                var f = o as IDictionary<string, object>;
+                if (f == null || Json.Bool(f, "has_drm")) continue;
+                string v = Json.Str(f, "vcodec") ?? "", a = Json.Str(f, "acodec") ?? "", url = Json.Str(f, "url");
+                if (!v.StartsWith("avc1", StringComparison.OrdinalIgnoreCase) || !a.StartsWith("mp4a", StringComparison.OrdinalIgnoreCase)) continue;
+                if (Json.Str(f, "protocol") != "https" || url == null) continue;
+                int h = (int)Json.Num(f, "height", 0);
+                if (h <= 0 || h > 480) continue;
+                int gap = Math.Abs(h - 360);
+                if (gap < bestGap) { best = url; bestGap = gap; }
+            }
+            return best;
         }
 
         public static LinkInfo Lookup(string url, CancellationToken ct) {

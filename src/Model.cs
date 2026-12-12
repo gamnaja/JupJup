@@ -64,5 +64,6 @@ namespace JupJup {
         public string AudioFormatId;
         public string AudioCodec;
         public string PreviewUrl;     // muxed low-quality H.264+AAC stream, null if YouTube gave none
+        public Storyboard Storyboard; // seek preview images, null if none
     }
 }
