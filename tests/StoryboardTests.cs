@@ -45,6 +45,26 @@ namespace JupJup.Tests {
             Tile(sb, -4, 0, 0, 0);
         }
 
+        // YouTube cuts the last sheet short: 2x2 tiles of 10 s, sheets of 40, 40 and 10 s.
+        private const string ShortLast = @"{""formats"":[
+            {""format_id"":""sb0"",""ext"":""mhtml"",""protocol"":""mhtml"",""width"":160,""height"":90,""rows"":2,""columns"":2,""fragments"":[
+               {""url"":""https://example.invalid/a"",""duration"":40},{""url"":""https://example.invalid/b"",""duration"":40},{""url"":""https://example.invalid/c"",""duration"":10}]}
+        ]}";
+
+        public static void Storyboard_ShortLastSheet_KeepsTileInterval() {
+            var sb = Storyboard.FromFormats(Formats(ShortLast));
+            Tile(sb, 85, 2, 0, 0);
+            Tile(sb, 89.9, 2, 0, 0);
+            Tile(sb, 79, 1, 1, 1);
+        }
+
+        public static void Storyboard_UsesFpsWhenGiven() {
+            string json = ShortLast.Replace(@"""rows"":2", @"""fps"":0.2,""rows"":2");   // 5 s a tile, though the sheets say 10
+            var sb = Storyboard.FromFormats(Formats(json));
+            Tile(sb, 6, 0, 1, 0);
+            Tile(sb, 21, 1, 0, 0);
+        }
+
         public static void Storyboard_NoneInFixture() {
             string json = File.ReadAllText(Path.Combine("tests", Path.Combine("fixtures", "mv.json")), Encoding.UTF8);
             Check.True(Storyboard.FromFormats(Formats(json)) == null, "fixture storyboards have no fragments");

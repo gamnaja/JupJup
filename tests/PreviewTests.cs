@@ -9,19 +9,31 @@ namespace JupJup.Tests {
             Check.Equal(expected, Preview.Dir, "dir");
         }
 
+        // Tests use their own folder, so a running JupJup keeps its clips.
+        private static string TempRoot() { return Path.Combine(Path.GetTempPath(), "jupjup-preview-" + Guid.NewGuid().ToString("N")); }
+
         public static void Preview_NewClipDir_IsFreshAndInsideDir() {
-            string a = Preview.NewClipDir(), b = Preview.NewClipDir();
+            string root = TempRoot();
+            string a = Preview.NewClipDir(root), b = Preview.NewClipDir(root);
             try {
                 Check.True(a != b, "fresh each time");
-                Check.True(a.StartsWith(Preview.Dir + Path.DirectorySeparatorChar, StringComparison.Ordinal), "inside preview dir");
+                Check.True(a.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal), "inside preview dir");
                 Check.True(Directory.Exists(a), "created");
-            } finally { Preview.Cleanup(); }
+            } finally { Preview.Cleanup(root); }
             Check.True(!Directory.Exists(a) && !Directory.Exists(b), "cleanup removes clips");
+            Directory.Delete(root);
         }
 
         public static void Preview_Cleanup_NoDirIsFine() {
-            Preview.Cleanup();
-            Preview.Cleanup();
+            string root = TempRoot();
+            Preview.Cleanup(root);
+            Preview.Cleanup(root);
+        }
+
+        public static void ErrorDetail_IsTheErrorLineWithoutSaveWording() {
+            var errors = new System.Collections.Generic.List<string> { "WARNING: x", "ERROR: [youtube] abc: Some problem" };
+            Check.Equal("ERROR: [youtube] abc: Some problem", Downloader.ErrorDetail(errors, 1), "raw line");
+            Check.Equal(Strings.SaveFailed("ERROR: [youtube] abc: Some problem"), Downloader.FailureMessage(errors, 1), "save message unchanged");
         }
 
         public static void Preview_FetchClip_NoToolsGivesFriendlyError() {

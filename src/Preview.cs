@@ -10,8 +10,10 @@ namespace JupJup {
             get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "JupJup", "preview"); }
         }
 
-        internal static string NewClipDir() {
-            string d = Path.Combine(Dir, Guid.NewGuid().ToString("N"));
+        internal static string NewClipDir() { return NewClipDir(Dir); }
+
+        internal static string NewClipDir(string root) {
+            string d = Path.Combine(root, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(d);
             return d;
         }
@@ -30,16 +32,18 @@ namespace JupJup {
                 } else if (line.StartsWith("ERROR:", StringComparison.Ordinal)) lock (errors) errors.Add(line);
             }, ct);
             ct.ThrowIfCancellationRequested();
-            if (code != 0) throw new InvalidOperationException(Strings.PreviewFailed(Downloader.FailureMessage(errors, code)));
+            if (code != 0) throw new InvalidOperationException(Strings.PreviewFailed(Downloader.ErrorDetail(errors, code)));
             if (final == null || !File.Exists(final)) throw new InvalidOperationException(Strings.PreviewFailed(Strings.NoFinishedFile));
             return final;
         }
 
         /// <summary>Removes every preview clip. Files still open (playing) are left for next time.</summary>
-        public static void Cleanup() {
+        public static void Cleanup() { Cleanup(Dir); }
+
+        internal static void Cleanup(string root) {
             try {
-                if (!Directory.Exists(Dir)) return;
-                foreach (var d in Directory.GetDirectories(Dir))
+                if (!Directory.Exists(root)) return;
+                foreach (var d in Directory.GetDirectories(root))
                     try { Directory.Delete(d, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }

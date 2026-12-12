@@ -14,6 +14,7 @@ namespace JupJup {
     /// <summary>YouTube's seek-preview images: sheets of Columns x Rows tiles, each sheet covering Duration seconds.</summary>
     internal sealed class Storyboard {
         public int Columns, Rows, TileWidth, TileHeight;
+        public double Interval;   // seconds per tile, the same on every sheet (the last sheet is only cut short)
         public List<StoryboardSheet> Sheets = new List<StoryboardSheet>();
 
         /// <summary>The storyboard set with the largest tiles, or null when yt-dlp listed none with sheets.</summary>
@@ -37,19 +38,19 @@ namespace JupJup {
                     at += dur;
                 }
                 if (sb.Sheets.Count == 0) continue;
+                double fps = Json.Num(f, "fps", 0);
+                sb.Interval = fps > 0 ? 1 / fps : sb.Sheets[0].Duration / (sb.Columns * sb.Rows);
                 if (best == null || sb.TileWidth * sb.TileHeight > best.TileWidth * best.TileHeight) best = sb;
             }
             return best;
         }
 
         public StoryboardTile TileAt(double t) {
-            int i = 0;
-            while (i < Sheets.Count - 1 && t >= Sheets[i].Start + Sheets[i].Duration) i++;
-            var s = Sheets[i];
             int per = Columns * Rows;
-            int idx = (int)Math.Floor((t - s.Start) / (s.Duration / per));
-            idx = Math.Max(0, Math.Min(per - 1, idx));
-            return new StoryboardTile { Sheet = i, Column = idx % Columns, Row = idx / Columns };
+            double n = Math.Floor(Math.Max(0, t) / Interval);
+            int sheet = (int)Math.Min(Sheets.Count - 1, Math.Floor(n / per));
+            int idx = (int)Math.Max(0, Math.Min(per - 1, n - (double)sheet * per));
+            return new StoryboardTile { Sheet = sheet, Column = idx % Columns, Row = idx / Columns };
         }
     }
 }

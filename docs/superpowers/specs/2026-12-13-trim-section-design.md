@@ -53,3 +53,10 @@ Picked 1 because the owner asked for playback with sound and said 360p is enough
 - Minimum section length 1 second. Trim button hidden when the duration is unknown (live streams).
 - Preview temp files live in `%LOCALAPPDATA%\JupJup\preview` and are removed when the window closes.
 - Panel width stays the window's 380 DIP content width; preview box 16:9.
+
+### Added after code review
+
+- Dragging snaps handles to whole seconds (the very end of the video stays the end), so the time boxes, the file name tag and the cut agree. Typed times may keep decimals.
+- "Play part" plays the whole part up to 40 s; a longer part plays its first 15 s, then its last 15 s, so both ends can be checked. The fallback download fetches only those pieces.
+- The fallback clip prefers H.264 at 360p or less, then 480p.
+- Storyboard tiles use one interval for every sheet (the format's fps when given) and are cut at the reported tile size, because YouTube's last sheet is shorter.

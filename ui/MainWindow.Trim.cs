@@ -25,14 +25,16 @@ namespace JupJup {
         private bool trimOpen;
         private SectionRange section;                 // the chosen part while the panel is open
         private bool playing, preparing, playingClip, streamFailed, mediaOpen;
-        private double playTo;                        // stream: stop here (seconds in the video)
         private double pendingSeek = -1;              // seek once the media has opened
-        private string clipPath; private SectionRange clipFor;
+        private List<SectionRange> parts;             // what is being played: the part, or its head and tail
+        private int partIndex;
+        private List<string> clipPaths; private SectionRange clipFor;   // downloaded clips, one per entry of parts
         private CancellationTokenSource clipCts;
         private readonly Dictionary<string, BitmapImage> sheets = new Dictionary<string, BitmapImage>();
+        private readonly HashSet<string> failedSheets = new HashSet<string>();
         private BitmapImage thumbImage;
-        private int stillRequest;
-        private const double ClipMax = 60;           // a fallback clip covers at most the first minute of the part
+        private string stillSheet;                    // sheet the screen is waiting for
+        private double stillAt;
 
         private void InitTrim() {
             trimBtn = Get<Button>("TrimBtn"); playBtn = Get<Button>("PlayBtn");
@@ -55,8 +57,8 @@ namespace JupJup {
             trimBtn.Click += delegate { if (trimOpen) CloseTrim(); else OpenTrim(); };
             playBtn.Click += delegate { if (playing || preparing) StopPlayback(); else StartPlayback(); };
             screen.MouseLeftButtonUp += (s, e) => { e.Handled = true; if (playing || preparing) StopPlayback(); else StartPlayback(); };
-            range.HandleMoved += (isStart, t) => MoveHandle(isStart, t);
-            range.SeekRequested += t => MoveHandle(Math.Abs(t - section.Start) <= Math.Abs(t - section.End), t);
+            range.HandleMoved += (isStart, t) => MoveHandle(isStart, Section.Snap(t, info.DurationSec));
+            range.SeekRequested += t => MoveHandle(Math.Abs(t - section.Start) <= Math.Abs(t - section.End), Section.Snap(t, info.DurationSec));
 
             HookTimeBox(startBox, true); HookTimeBox(endBox, false);
 
@@ -65,7 +67,7 @@ namespace JupJup {
                 mediaOpen = true;
                 if (pendingSeek >= 0) { player.Position = TimeSpan.FromSeconds(pendingSeek); pendingSeek = -1; }
             };
-            player.MediaEnded += delegate { StopPlayback(); };
+            player.MediaEnded += delegate { if (playing) NextPart(); };
             player.MediaFailed += (s, e) => {
                 openTimer.Stop();
                 if (!playing) return;
@@ -132,9 +134,9 @@ namespace JupJup {
             try { player.Close(); } catch (InvalidOperationException) { }
             player.Source = null;
             mediaOpen = false;
-            clipPath = null; clipFor = null; streamFailed = false;
-            sheets.Clear(); thumbImage = null; still.Source = null;
-            stillRequest++;
+            clipPaths = null; clipFor = null; parts = null; streamFailed = false;
+            sheets.Clear(); failedSheets.Clear(); thumbImage = null; still.Source = null;
+            stillSheet = null;
         }
 
         private void MoveHandle(bool isStart, double t) {
@@ -183,36 +185,32 @@ namespace JupJup {
             SetVisible(still, true);
             range.Playhead = -1;
             screenTime.Text = TimeText.Format(t);
-            int request = ++stillRequest;
+            stillAt = t; stillSheet = null;
             var sb = info == null ? null : info.Storyboard;
             if (sb == null || sb.Sheets.Count == 0) { ShowThumbnail(); return; }
             StoryboardTile tile = sb.TileAt(t);
             string src = sb.Sheets[tile.Sheet].Url;
+            if (failedSheets.Contains(src)) { ShowThumbnail(); return; }
             BitmapImage sheet;
             if (!sheets.TryGetValue(src, out sheet)) {
                 sheet = LoadImage(src, 0);
-                if (sheet == null) { ShowThumbnail(); return; }
+                if (sheet == null) { failedSheets.Add(src); ShowThumbnail(); return; }
                 sheets[src] = sheet;
-            }
-            if (sheet.IsDownloading) {
-                EventHandler done = null;
-                done = delegate {
-                    sheet.DownloadCompleted -= done;
-                    if (request == stillRequest) ShowTile(sheet, sb, tile);
+                // Hooked once per sheet: when it arrives, show it if the screen is still waiting for it.
+                sheet.DownloadCompleted += delegate { if (stillSheet == src && !playing && !preparing) ShowStillAt(stillAt); };
+                sheet.DownloadFailed += delegate {
+                    sheets.Remove(src); failedSheets.Add(src);
+                    if (stillSheet == src) ShowThumbnail();
                 };
-                sheet.DownloadCompleted += done;
-                sheet.DownloadFailed += delegate { if (request == stillRequest) ShowThumbnail(); };
-                return;
             }
+            if (sheet.IsDownloading) { stillSheet = src; return; }
             ShowTile(sheet, sb, tile);
         }
 
         private void ShowTile(BitmapImage sheet, Storyboard sb, StoryboardTile tile) {
             try {
-                // Sheets can come scaled; work out the tile size from the picture itself.
-                int w = sheet.PixelWidth / sb.Columns, h = sheet.PixelHeight / sb.Rows;
-                if (w <= 0 || h <= 0) { ShowThumbnail(); return; }
-                var rect = new Int32Rect(tile.Column * w, tile.Row * h, w, h);
+                // The last sheet can be cut short, so tiles are cut at the size yt-dlp reports, not sheet size / rows.
+                var rect = new Int32Rect(tile.Column * sb.TileWidth, tile.Row * sb.TileHeight, sb.TileWidth, sb.TileHeight);
                 if (rect.X + rect.Width > sheet.PixelWidth || rect.Y + rect.Height > sheet.PixelHeight) { ShowThumbnail(); return; }
                 still.Source = new CroppedBitmap(sheet, rect);
             } catch (Exception) { ShowThumbnail(); }
@@ -244,34 +242,34 @@ namespace JupJup {
 
         private void StartPlayback() {
             if (section == null || state == UiState.Saving) return;
-            var part = new SectionRange { Start = section.Start, End = section.End };
-            if (clipPath != null && clipFor != null && clipFor.Start == part.Start && clipFor.End == part.End) { PlayClip(); return; }
+            var want = new SectionRange { Start = section.Start, End = section.End };
+            parts = Section.PreviewParts(want);
+            if (clipPaths != null && SameRange(clipFor, want)) { playingClip = true; PlayPart(0); return; }
             if (!streamFailed && !string.IsNullOrEmpty(info.PreviewUrl)) {
                 Uri uri;
-                if (Uri.TryCreate(info.PreviewUrl, UriKind.Absolute, out uri)) { PlayStream(uri, part); return; }
+                if (Uri.TryCreate(info.PreviewUrl, UriKind.Absolute, out uri)) {
+                    playingClip = false;
+                    if (player.Source == null || player.Source != uri) { mediaOpen = false; player.Source = uri; }
+                    PlayPart(0);
+                    return;
+                }
             }
-            FetchAndPlay(part);
+            FetchAndPlay(want);
         }
 
-        private void PlayStream(Uri uri, SectionRange part) {
-            playingClip = false;
-            playTo = part.End;
-            if (player.Source == null || player.Source != uri) { mediaOpen = false; player.Source = uri; }
-            if (mediaOpen) { player.Position = TimeSpan.FromSeconds(part.Start); pendingSeek = -1; }
-            else { pendingSeek = part.Start; openTimer.Start(); }
-            BeginPlaying();
-        }
+        private static bool SameRange(SectionRange a, SectionRange b) { return a != null && b != null && a.Start == b.Start && a.End == b.End; }
 
-        private void PlayClip() {
-            playingClip = true;
-            var uri = new Uri(clipPath);
-            if (player.Source == null || player.Source != uri) { mediaOpen = false; player.Source = uri; }
-            if (mediaOpen) player.Position = TimeSpan.Zero;
-            pendingSeek = -1;
-            BeginPlaying();
-        }
-
-        private void BeginPlaying() {
+        /// <summary>Plays entry i of parts: a seek in the stream, or the matching downloaded clip.</summary>
+        private void PlayPart(int i) {
+            partIndex = i;
+            if (playingClip) {
+                var uri = new Uri(clipPaths[i]);
+                if (player.Source == null || player.Source != uri) { mediaOpen = false; player.Source = uri; }
+                else if (mediaOpen) player.Position = TimeSpan.Zero;
+                pendingSeek = -1;
+            } else if (mediaOpen) {
+                player.Position = TimeSpan.FromSeconds(parts[i].Start); pendingSeek = -1;
+            } else { pendingSeek = parts[i].Start; openTimer.Start(); }
             playing = true;
             SetVisible(still, false);
             SetVisible(player, true);
@@ -280,15 +278,20 @@ namespace JupJup {
             ShowPlayButton();
         }
 
-        private void StreamFailed() {
-            if (!playing || playingClip) return;
-            streamFailed = true;                       // YouTube's direct stream would not play here; use a small download from now on
-            var part = new SectionRange { Start = section.Start, End = section.End };
-            StopPlayback();
-            FetchAndPlay(part);
+        private void NextPart() {
+            if (parts != null && partIndex + 1 < parts.Count) PlayPart(partIndex + 1);
+            else StopPlayback();
         }
 
-        private async void FetchAndPlay(SectionRange part) {
+        private void StreamFailed() {
+            if (!playing || playingClip) return;
+            streamFailed = true;                       // YouTube's direct stream would not play here; use small downloads from now on
+            var want = new SectionRange { Start = section.Start, End = section.End };
+            StopPlayback();
+            FetchAndPlay(want);
+        }
+
+        private async void FetchAndPlay(SectionRange want) {
             if (clipCts != null) clipCts.Cancel();
             var cts = new CancellationTokenSource(); clipCts = cts;
             preparing = true;
@@ -296,9 +299,15 @@ namespace JupJup {
             SetVisible(screenNote, true);
             ShowPlayButton();
             var forInfo = info;
-            string path;
-            var fetch = new SectionRange { Start = part.Start, End = Math.Min(part.End, part.Start + ClipMax) };
-            try { path = await Task.Run(() => Preview.FetchClip(forInfo, fetch, cts.Token)); }
+            var fetch = Section.PreviewParts(want);
+            List<string> paths;
+            try {
+                paths = await Task.Run(() => {
+                    var got = new List<string>();
+                    foreach (var p in fetch) got.Add(Preview.FetchClip(forInfo, p, cts.Token));
+                    return got;
+                });
+            }
             catch (OperationCanceledException) { return; }
             catch (Exception ex) {
                 if (cts != clipCts) return;
@@ -311,20 +320,21 @@ namespace JupJup {
             if (cts != clipCts) return;
             clipCts = null; preparing = false;
             SetVisible(screenNote, false);
-            clipPath = path; clipFor = part;
-            if (section == null || section.Start != part.Start || section.End != part.End || state == UiState.Saving) { ShowPlayButton(); return; }
-            PlayClip();
+            clipPaths = paths; clipFor = want;
+            if (!SameRange(section, want) || state == UiState.Saving) { ShowPlayButton(); return; }
+            parts = fetch; playingClip = true;
+            PlayPart(0);
         }
 
         private void OnPlayTick() {
-            if (!playing || section == null) return;
+            if (!playing || section == null || parts == null || pendingSeek >= 0) return;
             double pos = player.Position.TotalSeconds;
-            // A clip starts at the part's start (or a little before, as the saved file will).
-            double at = playingClip ? section.Start + pos : pos;
-            if (pendingSeek >= 0) return;
-            range.Playhead = Math.Min(at, section.End);
-            screenTime.Text = TimeText.Format(Math.Min(at, section.End));
-            if (!playingClip && pos >= playTo) StopPlayback();
+            var part = parts[partIndex];
+            // A clip starts at its part's start (or a little before, as the saved file will).
+            double at = Math.Min(playingClip ? part.Start + pos : pos, part.End);
+            range.Playhead = at;
+            screenTime.Text = TimeText.Format(at);
+            if (!playingClip && pos >= part.End) NextPart();
         }
 
         private void StopPlayback() {

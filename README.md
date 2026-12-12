@@ -42,7 +42,7 @@ To cancel a download, click **Cancel**; clicking **Download** again resumes it.
 ### Save only a part
 
 Once the link is found, press **✂ Trim** on the title row to open a timeline below it.
-Drag the two handles or type times like `1:30` or `1:02:30` into Start and End, then press **Play part** to check it (low quality, with sound).
+Drag the two handles or type times like `1:30` or `1:02:30` into Start and End, then press **Play part** to check it (low quality, with sound). A part longer than 40 seconds plays its first and last 15 seconds.
 Press **Download** and only that part is saved as video or sound, with the range in the file name, like `[1m05s-2m30s]`.
 The cut is made fast, so the part can start a few seconds early. Press Trim again to close it and save the whole video as usual.
 

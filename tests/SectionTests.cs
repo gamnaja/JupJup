@@ -25,5 +25,24 @@ namespace JupJup.Tests {
             Check.True(!Section.IsWhole(new SectionRange { Start = 0, End = 299.5 }, 300), "cut end");
             Check.True(Section.IsWhole(null, 300), "no section = whole video");
         }
+    
+        public static void PreviewParts_ShortPart_PlaysWhole() {
+            var parts = Section.PreviewParts(new SectionRange { Start = 10, End = 50 });
+            Check.Equal(1, parts.Count, "one part");
+            Is(10, 50, parts[0], "whole");
+        }
+
+        public static void PreviewParts_LongPart_PlaysHeadThenTail() {
+            var parts = Section.PreviewParts(new SectionRange { Start = 65, End = 150 });
+            Check.Equal(2, parts.Count, "two parts");
+            Is(65, 80, parts[0], "head");
+            Is(135, 150, parts[1], "tail");
+        }
+
+        public static void Snap_WholeSecondsButKeepsTheVeryEnd() {
+            Check.Equal(66.0, Section.Snap(65.6, 754.3), "rounded");
+            Check.Equal(0.0, Section.Snap(0.4, 754.3), "start");
+            Check.Equal(754.3, Section.Snap(754.0, 754.3), "end of video stays");
+        }
     }
 }

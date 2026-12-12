@@ -66,7 +66,8 @@ namespace JupJup {
             var a = new List<string> { "--ignore-config", "--no-playlist", "--no-simulate", "--no-warnings",
                 "--windows-filenames", "--encoding", "utf-8", "--color", "never", "--no-progress",
                 "--ffmpeg-location", ffmpeg,
-                "-f", "b[vcodec^=avc1][acodec^=mp4a][height<=480]/bv*[vcodec^=avc1][height<=480]+ba[acodec^=mp4a]/w",
+                "-f", "b[vcodec^=avc1][acodec^=mp4a][height<=360]/bv*[vcodec^=avc1][height<=360]+ba[acodec^=mp4a]"
+                    + "/b[vcodec^=avc1][acodec^=mp4a][height<=480]/bv*[vcodec^=avc1][height<=480]+ba[acodec^=mp4a]/w",
                 "--merge-output-format", "mp4",
                 "--download-sections", TimeText.SectionArg(section.Start, section.End),
                 "--print", "after_move:FINAL %(filepath)j",
@@ -177,8 +178,13 @@ namespace JupJup {
 
         internal static string FailureMessage(List<string> errors, int code) {
             if (Probe.LooksBlocked(errors.Where(e => e.StartsWith("ERROR:", StringComparison.Ordinal)))) return Strings.Blocked;
-            string msg = errors.LastOrDefault(e => e.StartsWith("ERROR:", StringComparison.Ordinal)) ?? errors.LastOrDefault() ?? Strings.ExitCode(code);
-            return Strings.SaveFailed(msg);
+            return Strings.SaveFailed(ErrorDetail(errors, code));
+        }
+
+        /// <summary>What went wrong, without the "couldn't save" wording (the preview words it its own way).</summary>
+        internal static string ErrorDetail(List<string> errors, int code) {
+            if (Probe.LooksBlocked(errors.Where(e => e.StartsWith("ERROR:", StringComparison.Ordinal)))) return Strings.Blocked;
+            return errors.LastOrDefault(e => e.StartsWith("ERROR:", StringComparison.Ordinal)) ?? errors.LastOrDefault() ?? Strings.ExitCode(code);
         }
 
         internal static void TryRemoveEmpty(string dir) {

@@ -45,7 +45,8 @@ namespace JupJup.Tests {
         public static void PreviewArgs_LowQualityH264Clip() {
             var r = WithSection("video", 65, 150);
             var a = Downloader.PreviewArgs(r.Info, r.Section, @"C:\f\ffmpeg.exe", @"C:\d\deno.exe");
-            Check.Equal("b[vcodec^=avc1][acodec^=mp4a][height<=480]/bv*[vcodec^=avc1][height<=480]+ba[acodec^=mp4a]/w", After(a, "-f"), "-f");
+            Check.Equal("b[vcodec^=avc1][acodec^=mp4a][height<=360]/bv*[vcodec^=avc1][height<=360]+ba[acodec^=mp4a]"
+                + "/b[vcodec^=avc1][acodec^=mp4a][height<=480]/bv*[vcodec^=avc1][height<=480]+ba[acodec^=mp4a]/w", After(a, "-f"), "-f: 360p first");
             Check.Equal("mp4", After(a, "--merge-output-format"), "mp4");
             Check.Equal("*65-150", After(a, "--download-sections"), "section");
             Check.Equal("preview.%(ext)s", After(a, "-o"), "template");

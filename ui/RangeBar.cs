@@ -111,7 +111,12 @@ namespace JupJup {
             e.Handled = true;
         }
 
-        protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnGotKeyboardFocus(e); InvalidateVisual(); }
+        protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) {
+            base.OnGotKeyboardFocus(e);
+            // Tab in lands on the start handle, Shift+Tab in on the end handle.
+            if (dragging == 0) lastWasStart = (Keyboard.Modifiers & ModifierKeys.Shift) == 0;
+            InvalidateVisual();
+        }
         protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnLostKeyboardFocus(e); InvalidateVisual(); }
     }
 }
