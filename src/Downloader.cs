@@ -44,9 +44,35 @@ namespace JupJup {
                 "--progress", "--newline", "--progress-delta", "0.5",
                 "--ffmpeg-location", ffmpeg,
                 "--progress-template", ProgressTemplate, "--progress-template", "postprocess:PROCESSING",
-                "--print", "after_move:FINAL %(filepath)j",
-                "-o", "%(title).95B [%(id)s].%(ext)s" };
+                "--print", "after_move:FINAL %(filepath)j" };
+            var section = EffectiveSection(r);
+            if (section != null) {
+                // No --force-keyframes-at-cuts: re-encoding 4K VP9/AV1 is very slow, so the part may start a few seconds early.
+                a.Add("--download-sections"); a.Add(TimeText.SectionArg(section.Start, section.End));
+                a.Add("-o"); a.Add("%(title).95B [%(id)s] [" + TimeText.FileTag(section.Start, section.End) + "].%(ext)s");
+            } else { a.Add("-o"); a.Add("%(title).95B [%(id)s].%(ext)s"); }
             if (deno != null) { a.Add("--js-runtimes"); a.Add("deno:" + deno); }
+            return a;
+        }
+
+        /// <summary>The part to cut, or null when the whole video is saved.</summary>
+        public static SectionRange EffectiveSection(SaveRequest r) {
+            if (r.Section == null || r.Info == null || r.Info.DurationSec <= 0 || Section.IsWhole(r.Section, r.Info.DurationSec)) return null;
+            return r.Section;
+        }
+
+        /// <summary>A small H.264/AAC MP4 of just the chosen part, for the preview when no stream can be played directly.</summary>
+        public static List<string> PreviewArgs(LinkInfo info, SectionRange section, string ffmpeg, string deno) {
+            var a = new List<string> { "--ignore-config", "--no-playlist", "--no-simulate", "--no-warnings",
+                "--windows-filenames", "--encoding", "utf-8", "--color", "never", "--no-progress",
+                "--ffmpeg-location", ffmpeg,
+                "-f", "b[vcodec^=avc1][acodec^=mp4a][height<=480]/bv*[vcodec^=avc1][height<=480]+ba[acodec^=mp4a]/w",
+                "--merge-output-format", "mp4",
+                "--download-sections", TimeText.SectionArg(section.Start, section.End),
+                "--print", "after_move:FINAL %(filepath)j",
+                "-o", "preview.%(ext)s" };
+            if (deno != null) { a.Add("--js-runtimes"); a.Add("deno:" + deno); }
+            a.Add("--"); a.Add(info.Url);
             return a;
         }
 
@@ -184,10 +210,12 @@ namespace JupJup {
             var facts = ProbeFile(ffprobe, staged);
             string ext = Path.GetExtension(staged).TrimStart('.');
             string name; var saved = new SavedFile { Kind = r.Mode };
+            var section = EffectiveSection(r);
+            string tag = section == null ? null : TimeText.FileTag(section.Start, section.End);
             if (r.Mode == "audio") {
                 if (facts.AudioCodec == null) { TryDelete(staged); throw new InvalidOperationException(Strings.NoAudioInFile); }
                 saved.Codec = AudioLabel(facts.AudioCodec);
-                name = Naming.AudioName(r.Info.Title, r.Info.Id, saved.Codec, ext);
+                name = Naming.AudioName(r.Info.Title, r.Info.Id, saved.Codec, ext, tag);
             } else {
                 bool needAudio = r.Info.AudioFormatId != null;
                 if (facts.VideoCodec == null || facts.Width <= 0 || (needAudio && facts.AudioCodec == null)) {
@@ -199,7 +227,7 @@ namespace JupJup {
                     throw new InvalidOperationException(Strings.WrongQuality(r.Quality.ShortEdge, facts.Width, facts.Height));
                 }
                 saved.Width = facts.Width; saved.Height = facts.Height; saved.Codec = Formats.CodecLabel(facts.VideoCodec);
-                name = Naming.VideoName(r.Info.Title, r.Info.Id, facts.Width, facts.Height, saved.Codec, ext);
+                name = Naming.VideoName(r.Info.Title, r.Info.Id, facts.Width, facts.Height, saved.Codec, ext, tag);
             }
             string dest = Path.Combine(r.Folder, name);
             if (File.Exists(dest)) TryDelete(staged);      // same name = same resolution, codec and container: already saved

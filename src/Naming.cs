@@ -25,11 +25,24 @@ namespace JupJup {
         }
 
         public static string VideoName(string title, string id, int w, int h, string codecLabel, string ext) {
-            return SafeTitle(title) + " [" + SafeTitle(id) + "] [" + w + "x" + h + " " + codecLabel + "]." + ext;
+            return VideoName(title, id, w, h, codecLabel, ext, null);
         }
 
         public static string AudioName(string title, string id, string codecLabel, string ext) {
-            return SafeTitle(title) + " [" + SafeTitle(id) + "] [" + codecLabel + "]." + ext;
+            return AudioName(title, id, codecLabel, ext, null);
+        }
+
+        /// <param name="tag">A section tag such as 1m05s-2m30s, or null for the whole video.</param>
+        public static string VideoName(string title, string id, int w, int h, string codecLabel, string ext, string tag) {
+            return Head(title, id, tag) + " [" + w + "x" + h + " " + codecLabel + "]." + ext;
+        }
+
+        public static string AudioName(string title, string id, string codecLabel, string ext, string tag) {
+            return Head(title, id, tag) + " [" + codecLabel + "]." + ext;
+        }
+
+        private static string Head(string title, string id, string tag) {
+            return SafeTitle(title) + " [" + SafeTitle(id) + "]" + (tag != null ? " [" + tag + "]" : "");
         }
     }
 }
