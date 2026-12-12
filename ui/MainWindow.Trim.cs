@@ -104,8 +104,9 @@ namespace JupJup {
                 openTimer.Stop();
                 if (!playing) return;
                 if (!playingClip) { StreamFailed(); return; }
+                if (e.ErrorException != null) ErrorLog.Write(e.ErrorException);
                 StopPlayback();
-                ShowMessage(Strings.PreviewFailed(e.ErrorException == null ? "" : e.ErrorException.Message), "!", "#C0392B");
+                if (!MediaBroke(false)) ShowMessage(Strings.PreviewFailed(e.ErrorException == null ? "" : e.ErrorException.Message), "!", "#C0392B");
             });
         }
 
@@ -279,21 +280,22 @@ namespace JupJup {
                 bool media = ex.StackTrace != null && (ex.StackTrace.Contains("System.Windows.Media.MediaPlayer") || ex.StackTrace.Contains("AVElementHelper"));
                 bool wasStream = !playingClip;
                 try { StopPlayback(); } catch (Exception) { }
-                if (media) {
-                    // Off the screen at once, or WPF opens it again when it is loaded and fails outside this guard.
-                    DropPlayer();
-                    if (section != null && state != UiState.Saving) {
-                        var want = new SectionRange { Start = section.Start, End = section.End };
-                        // WPF couldn't open YouTube's stream (seen as NullReferenceException inside WPF): play a small download instead.
-                        // If even a downloaded clip fails, the clip opens in the PC's own player.
-                        if (wasStream) streamFailed = true; else { inWindow = false; clipPaths = null; clipFor = null; }
-                        FetchAndPlay(want);
-                        return;
-                    }
-                }
+                if (media && MediaBroke(wasStream)) return;
                 try { SetVisible(still, true); } catch (Exception) { }
                 ShowMessage(Strings.PreviewFailed(Strings.ErrorDetails(ex.Message, ErrorLog.Where(ex), log)), "!", "#C0392B");
             }
+        }
+
+        /// <summary>The player inside the window failed. A stream that won't open becomes a small download played here
+        /// (WPF fails on YouTube's stream with a NullReferenceException on some PCs); a clip that won't play opens in the PC's own player.
+        /// False when there is nothing to fall back to.</summary>
+        private bool MediaBroke(bool wasStream) {
+            DropPlayer();   // off the screen at once, or WPF opens it again when it is loaded and fails outside any guard
+            if (section == null || state == UiState.Saving) return false;
+            if (wasStream) streamFailed = true;
+            else { inWindow = false; clipPaths = null; clipFor = null; }
+            FetchAndPlay(new SectionRange { Start = section.Start, End = section.End });
+            return true;
         }
 
         private void DropPlayer() {
