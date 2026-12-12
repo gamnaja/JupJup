@@ -27,9 +27,10 @@ namespace JupJup {
         public static string Done(SaveResult r, string mode) {
             var f = r.Files[0];
             long total = r.Files.Sum(x => x.Bytes);
+            string part = r.Section == null ? "" : " · " + TimeText.Format(r.Section.Start) + "~" + TimeText.Format(r.Section.End);
             string text = mode == "audio"
-                ? Strings.Saved + " · " + f.Codec + " · " + Size(total)
-                : Strings.Saved + " · " + Math.Min(f.Width, f.Height) + "p " + f.Codec + " · " + Size(total);
+                ? Strings.Saved + part + " · " + f.Codec + " · " + Size(total)
+                : Strings.Saved + part + " · " + Math.Min(f.Width, f.Height) + "p " + f.Codec + " · " + Size(total);
             if (r.QualityFellBack && mode == "video") text += "\n" + Strings.FellBack(Math.Min(f.Width, f.Height));
             return text;
         }

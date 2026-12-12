@@ -169,7 +169,7 @@ namespace JupJup {
             if (code != 0) throw new InvalidOperationException(FailureMessage(errors, code));
             if (finals.Count == 0) throw new InvalidOperationException(Strings.SaveFailed(Strings.NoFinishedFile));
             onProgress(new Progress { Phase = "verify" });
-            var result = new SaveResult();
+            var result = new SaveResult { Section = EffectiveSection(r) };
             foreach (var staged in finals) result.Files.Add(Publish(r, staged, ffprobe));
             TryRemoveEmpty(work);
             return result;

@@ -105,6 +105,23 @@ namespace JupJup {
         public static string ToolsNotInstalled { get { return T("도구를 다 설치하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요. 그래도 안 되면 앱을 다시 열어 주세요.", "Some tools couldn't be installed. Check your internet connection and try again. If it still doesn't work, reopen the app."); } }
         public static string ToolsMissingList(string list) { return T("필요한 도구가 없어요: ", "Missing tools: ") + list; }
 
+        // ---- trim panel ----
+        public static string Trim { get { return T("구간 편집", "Trim"); } }
+        public static string TrimTip { get { return T("원하는 구간만 받기", "Save only a part"); } }
+        public static string TrimCloseTip { get { return T("구간 편집 닫기 · 전체 받기", "Close trim · save the whole video"); } }
+        public static string PlayPart { get { return T("구간 재생", "Play part"); } }
+        public static string Pause { get { return T("멈춤", "Pause"); } }
+        public static string StartTime { get { return T("시작", "Start"); } }
+        public static string EndTime { get { return T("끝", "End"); } }
+        public static string PartLength(string length) { return T("길이 ", "Length ") + length; }
+        public static string Timeline { get { return T("구간 타임라인", "Section timeline"); } }
+        public static string KeyframeNote { get { return T("빠르게 자르느라 시작이 몇 초 앞당겨질 수 있어요.", "Cut fast, so the part can start a few seconds early."); } }
+        public static string PreparingPreview { get { return T("미리보기를 준비하고 있어요…", "Preparing the preview…"); } }
+        public static string PreviewFailed(string detail) {
+            return T("미리보기를 열지 못했어요. 다운로드는 그대로 할 수 있어요.\n", "Couldn't open the preview. You can still download.\n") + detail;
+        }
+        public static string BadTime { get { return T("시간은 1:30이나 1:02:30처럼 적어 주세요.", "Type a time like 1:30 or 1:02:30."); } }
+
         // ---- settings window ----
         public static string Language { get { return T("언어", "Language"); } }
         public static string LanguageAuto { get { return T("자동 (윈도우 언어)", "Automatic (Windows language)"); } }

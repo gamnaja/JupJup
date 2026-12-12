@@ -42,6 +42,7 @@ namespace JupJup {
     internal sealed class SaveResult {
         public List<SavedFile> Files = new List<SavedFile>();
         public bool QualityFellBack;
+        public SectionRange Section;  // the part that was saved, null for the whole video
     }
 
     internal sealed class Progress {
