@@ -39,6 +39,13 @@ Works on Windows 10 and 11 (64-bit); nothing else to install first.
 To change the save folder later, click **📁 Save to** at the bottom.
 To cancel a download, click **Cancel**; clicking **Download** again resumes it.
 
+### Save only a part
+
+Once the link is found, press **✂ Trim** on the title row to open a timeline below it.
+Drag the two handles or type times like `1:30` or `1:02:30` into Start and End, then press **Play part** to check it (low quality, with sound).
+Press **Download** and only that part is saved as video or sound, with the range in the file name, like `[1m05s-2m30s]`.
+The cut is made fast, so the part can start a few seconds early. Press Trim again to close it and save the whole video as usual.
+
 ### Change the language
 
 Click ⚙ at the top and choose Automatic (Windows language), 한국어 or English.
