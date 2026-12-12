@@ -23,6 +23,7 @@ namespace JupJup {
         private DispatcherTimer playTimer, openTimer;
 
         private bool trimOpen;
+        private bool? inWindow;                       // can the preview play inside the window (needs Windows Media Player)
         private SectionRange section;                 // the chosen part while the panel is open
         private bool playing, preparing, playingClip, streamFailed, mediaOpen;
         private double pendingSeek = -1;              // seek once the media has opened
@@ -39,7 +40,7 @@ namespace JupJup {
         private void InitTrim() {
             trimBtn = Get<Button>("TrimBtn"); playBtn = Get<Button>("PlayBtn");
             trimPanel = Get<FrameworkElement>("TrimPanel"); screen = Get<FrameworkElement>("Screen");
-            still = Get<Image>("Still"); player = Get<MediaElement>("Player");
+            still = Get<Image>("Still");
             startBox = Get<TextBox>("StartBox"); endBox = Get<TextBox>("EndBox");
             trimText = Get<TextBlock>("TrimText"); lengthText = Get<TextBlock>("LengthText");
             screenTime = Get<TextBlock>("ScreenTime"); screenNote = Get<TextBlock>("ScreenNote");
@@ -62,6 +63,24 @@ namespace JupJup {
 
             HookTimeBox(startBox, true); HookTimeBox(endBox, false);
 
+            Window.Closed += delegate {
+                StopPlayback();
+                if (player != null) try { player.Close(); } catch (Exception) { }
+                Preview.Cleanup();
+            };
+        }
+
+        /// <summary>The player is made only when it is first needed, and only where Windows Media Player exists.</summary>
+        private bool PlaysInWindow() {
+            if (inWindow == null) inWindow = MediaSupport.InWindow();
+            return inWindow.Value;
+        }
+
+        private void EnsurePlayer() {
+            if (player != null) return;
+            player = new MediaElement { Stretch = Stretch.Uniform, LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual,
+                                        ScrubbingEnabled = false, Visibility = Visibility.Collapsed };
+            ((Panel)screen).Children.Insert(1, player);    // above the still, under the note and the time
             player.MediaOpened += delegate { Safe(() => {
                 openTimer.Stop();
                 mediaOpen = true;
@@ -75,11 +94,6 @@ namespace JupJup {
                 StopPlayback();
                 ShowMessage(Strings.PreviewFailed(e.ErrorException == null ? "" : e.ErrorException.Message), "!", "#C0392B");
             });
-            Window.Closed += delegate {
-                StopPlayback();
-                try { player.Close(); } catch (InvalidOperationException) { }
-                Preview.Cleanup();
-            };
         }
 
         private void LocalizeTrim() {
@@ -131,8 +145,10 @@ namespace JupJup {
         /// <summary>A new link (or none): forget the panel, the clip and the cached images.</summary>
         private void ResetTrim() {
             CloseTrim();
-            try { player.Close(); } catch (InvalidOperationException) { }
-            player.Source = null;
+            if (player != null) {
+                try { player.Close(); } catch (Exception) { }
+                player.Source = null;
+            }
             mediaOpen = false;
             clipPaths = null; clipFor = null; parts = null; streamFailed = false;
             sheets.Clear(); failedSheets.Clear(); thumbImage = null; still.Source = null;
@@ -181,7 +197,7 @@ namespace JupJup {
 
         // ---------- still pictures ----------
         private void ShowStillAt(double t) {
-            SetVisible(player, false);
+            if (player != null) SetVisible(player, false);
             SetVisible(still, true);
             range.Playhead = -1;
             screenTime.Text = TimeText.Format(t);
@@ -247,8 +263,10 @@ namespace JupJup {
             try { a(); }
             catch (Exception ex) {
                 string log = ErrorLog.Write(ex);
+                // WPF's media player itself failed: from now on the preview opens outside the window.
+                if (ex.StackTrace != null && ex.StackTrace.Contains("System.Windows.Media.MediaPlayer")) inWindow = false;
                 try { StopPlayback(); } catch (Exception) { }
-                try { SetVisible(player, false); SetVisible(still, true); } catch (Exception) { }
+                try { if (player != null) SetVisible(player, false); SetVisible(still, true); } catch (Exception) { }
                 ShowMessage(Strings.PreviewFailed(Strings.ErrorDetails(ex.Message, ErrorLog.Where(ex), log)), "!", "#C0392B");
             }
         }
@@ -256,6 +274,12 @@ namespace JupJup {
         private void StartPlayback() {
             if (section == null || state == UiState.Saving) return;
             var want = new SectionRange { Start = section.Start, End = section.End };
+            if (!PlaysInWindow()) {
+                if (clipPaths != null && SameRange(clipFor, want)) OpenOutside(clipPaths[0]);
+                else FetchAndPlay(want);
+                return;
+            }
+            EnsurePlayer();
             parts = Section.PreviewParts(want);
             if (clipPaths != null && SameRange(clipFor, want)) { playingClip = true; PlayPart(0); return; }
             if (!streamFailed && !string.IsNullOrEmpty(info.PreviewUrl)) {
@@ -271,11 +295,16 @@ namespace JupJup {
         }
 
         /// <summary>For --check-preview: opens the panel on sample data, presses Play part, waits, and says what it saw.</summary>
-        internal string CheckPreview(string previewUrl, int seconds) {
+        private bool checking;                        // --check-preview: never open other programs
+
+        internal string CheckPreview(string previewUrl, int seconds, bool forceInWindow) {
+            checking = true;
+            if (forceInWindow) inWindow = true;
             Demo(8);
             info.PreviewUrl = previewUrl;
             var steps = new System.Text.StringBuilder();
             playBtn.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            steps.AppendLine("in window: " + PlaysInWindow());
             steps.AppendLine("after press: playing=" + playing + " preparing=" + preparing);
             var frame = new DispatcherFrame();
             var stop = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
@@ -330,7 +359,8 @@ namespace JupJup {
             SetVisible(screenNote, true);
             ShowPlayButton();
             var forInfo = info;
-            var fetch = Section.PreviewParts(want);
+            bool outside = !PlaysInWindow();
+            var fetch = MediaSupport.ClipParts(want, !outside);
             List<string> paths;
             try {
                 paths = await Task.Run(() => {
@@ -353,8 +383,16 @@ namespace JupJup {
             SetVisible(screenNote, false);
             clipPaths = paths; clipFor = want;
             if (!SameRange(section, want) || state == UiState.Saving) { ShowPlayButton(); return; }
+            if (outside) { ShowPlayButton(); Safe(() => OpenOutside(paths[0])); return; }
             parts = fetch; playingClip = true;
             Safe(() => PlayPart(0));
+        }
+
+        /// <summary>No Windows Media Player: the clip opens in whatever plays videos on this PC.</summary>
+        private void OpenOutside(string path) {
+            if (checking) { ShowMessage(Strings.PreviewOutside, "i", "#5B6CFF"); return; }
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            ShowMessage(Strings.PreviewOutside, "i", "#5B6CFF");
         }
 
         private void OnPlayTick() {
@@ -378,7 +416,7 @@ namespace JupJup {
             if (openTimer != null) openTimer.Stop();
             if (playing) {
                 playing = false;
-                try { player.Pause(); } catch (InvalidOperationException) { }
+                if (player != null) try { player.Pause(); } catch (Exception) { }
             }
             if (playIcon != null) ShowPlayButton();
         }

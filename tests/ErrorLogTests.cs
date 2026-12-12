@@ -1,10 +1,12 @@
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 
 namespace JupJup.Tests {
     public static class ErrorLogTests {
         private static string TempDir() { return Path.Combine(Path.GetTempPath(), "jupjup-log-" + Guid.NewGuid().ToString("N")); }
 
+        [MethodImpl(MethodImplOptions.NoInlining)]   // the release build would otherwise fold it into the caller
         private static void ThrowFromNamedPlace() { object o = null; o.ToString(); }
 
         private static Exception Caught() {

@@ -129,6 +129,10 @@ namespace JupJup {
                 + (string.IsNullOrEmpty(where) ? "" : "\n" + where)
                 + (string.IsNullOrEmpty(logPath) ? "" : T("\n자세한 내용: ", "\nDetails: ") + logPath);
         }
+        public static string PreviewOutside {
+            get { return T("미리보기를 이 PC의 동영상 플레이어로 열었어요. 창 안에서 재생하려면 Windows Media Player가 있어야 해요.",
+                           "Opened the preview in this PC's video player. Playing inside the window needs Windows Media Player."); }
+        }
         public static string BadTime { get { return T("시간은 1:30이나 1:02:30처럼 적어 주세요.", "Type a time like 1:30 or 1:02:30."); } }
 
         // ---- settings window ----

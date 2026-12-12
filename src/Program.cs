@@ -59,50 +59,29 @@ namespace JupJup {
         // Writes what happened to <dir>/check-preview.txt; errors also go to the usual error.log.
         private static int CheckPreview(string dir) {
             Directory.CreateDirectory(dir);
-            var log = new System.Text.StringBuilder();
+            string file = Path.Combine(dir, "check-preview.txt");
+            File.WriteAllText(file, "");
+            bool bad = false;
+            Action<string> log = t => File.AppendAllText(file, t + Environment.NewLine);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => { log("FATAL " + e.ExceptionObject); var ex = e.ExceptionObject as Exception; if (ex != null) ErrorLog.Write(ex); };
             var app = new Application();
             app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            app.DispatcherUnhandledException += (s, e) => { log.AppendLine("UNHANDLED " + e.Exception); ErrorLog.Write(e.Exception); e.Handled = true; };
-            foreach (string url in new[] { "https://example.invalid/preview.mp4", null }) {
+            app.DispatcherUnhandledException += (s, e) => { bad = true; log("UNHANDLED " + e.Exception); ErrorLog.Write(e.Exception); e.Handled = true; };
+            // The last case forces playback inside the window even without Windows Media Player, to see how WPF fails there.
+            foreach (string c in new[] { "https://example.invalid/preview.mp4", "", "force:https://example.invalid/preview.mp4" }) {
                 try {
+                    bool force = c.StartsWith("force:", StringComparison.Ordinal);
+                    string url = force ? c.Substring(6) : c;
                     var m = new MainWindow(new Settings { Folder = Path.GetTempPath() });
                     m.Window.ShowActivated = false; m.Window.Left = -3000; m.Window.Show();
-                    log.AppendLine("== preview url: " + (url ?? "(none)"));
-                    log.AppendLine(m.CheckPreview(url, 14));
+                    log("== preview url: " + (url == "" ? "(none)" : url) + (force ? " (forced inside the window)" : ""));
+                    log(m.CheckPreview(url == "" ? null : url, 14, force));
                     m.Window.Close();
-                } catch (Exception ex) { log.AppendLine("THROWN " + ex); }
+                    GC.Collect(); GC.WaitForPendingFinalizers();
+                    log("closed");
+                } catch (Exception ex) { bad = true; log("THROWN " + ex); }
             }
-            File.WriteAllText(Path.Combine(dir, "check-preview.txt"), log.ToString());
-            return log.ToString().Contains("UNHANDLED") || log.ToString().Contains("THROWN") ? 3 : 0;
-        }
-
-        // Renders screens 1-8 with sample data so the look can be checked without network or clicks.
-        private static int Screenshots(string dir) {
-            Directory.CreateDirectory(dir);
-            var app = new Application();
-            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            try {
-            for (int n = 1; n <= 8; n++) {
-                var m = new MainWindow(new Settings { Folder = @"D:\Videos" });
-                m.Window.ShowActivated = false; m.Window.Left = -3000; m.Window.Show();
-                m.Demo(n);
-                m.Window.UpdateLayout();
-                m.Window.Dispatcher.Invoke(new Action(() => { }), DispatcherPriority.ContextIdle);
-                var root = (FrameworkElement)m.Window.Content;
-                double w = root.ActualWidth + root.Margin.Left + root.Margin.Right, h = root.ActualHeight + root.Margin.Top + root.Margin.Bottom;
-                Console.WriteLine("state-" + n + ": " + root.ActualWidth + " x " + root.ActualHeight + " DIP");
-                foreach (double scale in new[] { 1.0, 1.5 }) {
-                    var bmp = new RenderTargetBitmap((int)Math.Ceiling(scale * w), (int)Math.Ceiling(scale * h), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-                    var bg = new DrawingVisual();
-                    using (var dc = bg.RenderOpen()) dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(0x5B, 0x6C, 0xFF), Color.FromRgb(0xB0, 0x6A, 0xB3), 45), null, new Rect(0, 0, w, h));
-                    bmp.Render(bg); bmp.Render(root);
-                    var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
-                    using (var f = File.Create(Path.Combine(dir, "state-" + n + "-" + (int)(scale * 100) + ".png"))) enc.Save(f);
-                }
-                m.Window.Close();
-            }
-            } catch (Exception ex) { File.WriteAllText(Path.Combine(dir, "error.txt"), ex.ToString()); return 2; }
-            return 0;
+            return bad ? 3 : 0;
         }
     }
 }

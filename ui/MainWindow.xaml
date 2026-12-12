@@ -129,7 +129,7 @@
         <StackPanel>
           <Grid x:Name="Screen" Height="189" Background="#1D1D29" Cursor="Hand" ClipToBounds="True">
             <Image x:Name="Still" Stretch="Uniform"/>
-            <MediaElement x:Name="Player" Stretch="Uniform" LoadedBehavior="Manual" UnloadedBehavior="Manual" ScrubbingEnabled="False" Visibility="Collapsed"/>
+            <!-- the preview player is added here in code, only where Windows Media Player exists -->
             <TextBlock x:Name="ScreenNote" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" TextWrapping="Wrap" Margin="12" IsHitTestVisible="False" Visibility="Collapsed"/>
             <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,7,6" Background="#99000000" CornerRadius="4" Padding="5,1" IsHitTestVisible="False">
               <TextBlock x:Name="ScreenTime" Foreground="White" FontSize="11.5"/>
