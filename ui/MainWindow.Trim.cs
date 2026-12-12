@@ -72,8 +72,21 @@ namespace JupJup {
 
         /// <summary>The player is made only when it is first needed, and only where Windows Media Player exists.</summary>
         private bool PlaysInWindow() {
-            if (inWindow == null) inWindow = MediaSupport.InWindow();
+            if (inWindow == null) inWindow = MediaSupport.InWindow() && MediaPlayerOpens();
             return inWindow.Value;
+        }
+
+        /// <summary>On some PCs WPF's player exists but cannot open anything (NullReferenceException inside WPF).
+        /// Try it once on a player that is not on screen, so the one on screen is never made there.</summary>
+        private static bool MediaPlayerOpens() {
+            var probe = new MediaPlayer();
+            try {
+                probe.Open(new Uri(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "jupjup-probe.mp4")));
+                return true;
+            } catch (Exception ex) {
+                ErrorLog.Write(ex);
+                return false;
+            } finally { try { probe.Close(); } catch (Exception) { } }
         }
 
         private void EnsurePlayer() {
@@ -264,7 +277,11 @@ namespace JupJup {
             catch (Exception ex) {
                 string log = ErrorLog.Write(ex);
                 // WPF's media player itself failed: from now on the preview opens outside the window.
-                if (ex.StackTrace != null && ex.StackTrace.Contains("System.Windows.Media.MediaPlayer")) inWindow = false;
+                if (ex.StackTrace != null && ex.StackTrace.Contains("System.Windows.Media.MediaPlayer")) {
+                    inWindow = false;
+                    // Off the screen at once, or WPF opens it again when it is loaded and fails outside this guard.
+                    try { if (player != null) { ((Panel)screen).Children.Remove(player); player.Source = null; player = null; mediaOpen = false; } } catch (Exception) { }
+                }
                 try { StopPlayback(); } catch (Exception) { }
                 try { if (player != null) SetVisible(player, false); SetVisible(still, true); } catch (Exception) { }
                 ShowMessage(Strings.PreviewFailed(Strings.ErrorDetails(ex.Message, ErrorLog.Where(ex), log)), "!", "#C0392B");

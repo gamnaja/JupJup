@@ -66,6 +66,8 @@ namespace JupJup {
             AppDomain.CurrentDomain.UnhandledException += (s, e) => { log("FATAL " + e.ExceptionObject); var ex = e.ExceptionObject as Exception; if (ex != null) ErrorLog.Write(ex); };
             var app = new Application();
             app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            // As under app.Run: awaits come back to this thread.
+            System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             app.DispatcherUnhandledException += (s, e) => { bad = true; log("UNHANDLED " + e.Exception); ErrorLog.Write(e.Exception); e.Handled = true; };
             // The last case forces playback inside the window even without Windows Media Player, to see how WPF fails there.
             foreach (string c in new[] { "https://example.invalid/preview.mp4", "", "force:https://example.invalid/preview.mp4" }) {
