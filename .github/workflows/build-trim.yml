@@ -1,0 +1,48 @@
+# Builds the trim-section branch on Windows and keeps the exe, test log and screenshots as a run artifact.
+# It publishes nothing: no release, no tag.
+name: build (trim section)
+
+on:
+  push:
+    branches: [feature/trim-section]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Test
+        id: test
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          ./test.ps1 *>&1 | Tee-Object -FilePath out/test-log.txt
+          exit $LASTEXITCODE
+
+      - name: Screenshots
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          foreach ($lang in 'ko', 'en') {
+            $dir = Join-Path $PWD "out/shots/$lang"
+            $p = Start-Process -FilePath (Join-Path $PWD 'out/JupJup.exe') -ArgumentList '--screenshot', $dir, '--lang', $lang -Wait -PassThru
+            "screenshots $lang exit $($p.ExitCode)"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JupJup-trim-section
+          path: |
+            out/JupJup.exe
+            out/test-log.txt
+            out/shots/
+          retention-days: 30
