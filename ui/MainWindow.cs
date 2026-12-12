@@ -19,7 +19,7 @@ using Forms = System.Windows.Forms;
 
 namespace JupJup {
     /// <summary>The compact widget.</summary>
-    internal sealed class MainWindow {
+    internal sealed partial class MainWindow {
         public readonly Window Window;
         private readonly Settings settings;
         private readonly TextBox url;
@@ -58,6 +58,7 @@ namespace JupJup {
             AutomationNameOf(choice, Strings.Quality);
             Get<Button>("CancelBtn").Content = Strings.Cancel;
             saveBtn.Content = Strings.Download;
+            LocalizeTrim();
         }
 
         /// <summary>After a language change: redraw every word, keep what the user picked.</summary>
@@ -96,6 +97,7 @@ namespace JupJup {
             modeVideo = Get<RadioButton>("ModeVideo"); modeAudio = Get<RadioButton>("ModeAudio");
             messageActions = Get<WrapPanel>("MessageActions");
             bar = Get<ProgressBar>("Bar"); saveBtn = Get<Button>("SaveBtn");
+            InitTrim();
             Localize();
 
             debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
@@ -172,6 +174,7 @@ namespace JupJup {
             bool hasInfo = s == UiState.Video || s == UiState.Audio || s == UiState.Saving || s == UiState.Done;
             SetVisible(linkEdit, !hasInfo); SetVisible(found, hasInfo);
             SetVisible(choiceRow, s == UiState.Video || s == UiState.Audio);
+            ShowTrimFor(s);
             SetVisible(progressRow, s == UiState.Saving || s == UiState.LookingUp);
             Get<Button>("CancelBtn").Visibility = s == UiState.Saving ? Visibility.Visible : Visibility.Collapsed;
             Get<FrameworkElement>("Footer").Visibility = s == UiState.Done ? Visibility.Collapsed : Visibility.Visible;
@@ -196,6 +199,7 @@ namespace JupJup {
 
         private void EditLink() {
             if (lookupCts != null) lookupCts.Cancel();
+            ResetTrim();
             info = null;
             SetState(UiState.Empty);
             url.Focus(); url.SelectAll();
@@ -218,6 +222,7 @@ namespace JupJup {
         }
 
         internal void ShowInfo(LinkInfo result) {
+            ResetTrim();
             info = result;
             if (result.Kind == LinkKind.Error) {
                 SetState(UiState.Error);
@@ -294,6 +299,7 @@ namespace JupJup {
                 req.Quality = info.Qualities.FirstOrDefault();
             }
             req.Mode = mode;
+            if (trimOpen && section != null) req.Section = new SectionRange { Start = section.Start, End = section.End };
             bool usedFallback = fellBack && mode == "video";
             var cts = new CancellationTokenSource(); saveCts = cts;
             SetState(UiState.Saving);
@@ -348,6 +354,7 @@ namespace JupJup {
         }
 
         private void NewLink() {
+            ResetTrim();
             info = null; lastSavedPath = null;
             suppressUrlChange = true; url.Text = ""; suppressUrlChange = false;
             SetState(UiState.Empty);
@@ -429,6 +436,10 @@ namespace JupJup {
                     ShowMessage(UiText.Done(r, "video"), "✓", "#2E9B5F", Action(Strings.OpenFileLocation, RevealSaved, false), Action(Strings.NewLink, NewLink, true)); break;
                 case 6: settings.Folder = null; UpdateFolderLabel(); Start(); break;
                 case 7: ShowInfo(new LinkInfo { Kind = LinkKind.Error, Url = "https://www.instagram.com/p/x/", Error = Strings.YouTubeOnly }); break;
+                case 8:
+                    video.DurationSec = 754;
+                    modeVideo.IsChecked = true; ShowInfo(video); OpenTrim();
+                    MoveHandle(true, 65); MoveHandle(false, 150); break;
             }
         }
     }

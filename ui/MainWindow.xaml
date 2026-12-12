@@ -86,6 +86,12 @@
             </Grid>
           </DockPanel>
           <DockPanel x:Name="Found" Visibility="Collapsed" Cursor="Hand" Background="Transparent" >
+            <Button x:Name="TrimBtn" DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="{StaticResource Accent}" Padding="6,2" Margin="6,0,0,0" Visibility="Collapsed">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE8C6;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontWeight="Normal" VerticalAlignment="Center" Margin="0,1,5,0"/>
+                <TextBlock x:Name="TrimText" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
             <Border x:Name="Thumb" Width="44" Height="26" CornerRadius="4" Margin="0,0,8,0">
               <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -117,6 +123,38 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
       </DockPanel>
+
+      <!-- trim panel: only after the trim button is pressed -->
+      <Border x:Name="TrimPanel" Style="{StaticResource Box}" Margin="0,9,0,0" Padding="9" Visibility="Collapsed">
+        <StackPanel>
+          <Grid x:Name="Screen" Height="189" Background="#1D1D29" Cursor="Hand" ClipToBounds="True">
+            <Image x:Name="Still" Stretch="Uniform"/>
+            <MediaElement x:Name="Player" Stretch="Uniform" LoadedBehavior="Manual" UnloadedBehavior="Manual" ScrubbingEnabled="False" Visibility="Collapsed"/>
+            <TextBlock x:Name="ScreenNote" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White" TextWrapping="Wrap" Margin="12" IsHitTestVisible="False" Visibility="Collapsed"/>
+            <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,7,6" Background="#99000000" CornerRadius="4" Padding="5,1" IsHitTestVisible="False">
+              <TextBlock x:Name="ScreenTime" Foreground="White" FontSize="11.5"/>
+            </Border>
+          </Grid>
+          <Border x:Name="RangeHost" Margin="0,8,0,0"/>
+          <DockPanel Margin="0,4,0,0">
+            <Button x:Name="PlayBtn" DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="{StaticResource Accent}" Padding="8,3">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="PlayIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontWeight="Normal" VerticalAlignment="Center" Margin="0,1,5,0"/>
+                <TextBlock x:Name="PlayText" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock x:Name="StartLabel" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+              <TextBox x:Name="StartBox" Width="62" Padding="3,2" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" MaxLength="12"/>
+              <TextBlock Text="~" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="6,0"/>
+              <TextBlock x:Name="EndLabel" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+              <TextBox x:Name="EndBox" Width="62" Padding="3,2" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" MaxLength="12"/>
+            </StackPanel>
+          </DockPanel>
+          <TextBlock x:Name="LengthText" Margin="0,6,0,0" FontWeight="SemiBold" FontSize="11.5"/>
+          <TextBlock x:Name="KeyframeNote" Margin="0,2,0,0" Foreground="#8A8EA0" FontSize="11" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
 
       <!-- saving -->
       <StackPanel x:Name="ProgressRow" Margin="0,10,0,0" Visibility="Collapsed">

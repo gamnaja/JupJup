@@ -37,13 +37,13 @@ namespace JupJup {
             } catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, Strings.AppName); return 1; }
         }
 
-        // Renders screens 1-7 with sample data so the look can be checked without network or clicks.
+        // Renders screens 1-8 with sample data so the look can be checked without network or clicks.
         private static int Screenshots(string dir) {
             Directory.CreateDirectory(dir);
             var app = new Application();
             app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             try {
-            for (int n = 1; n <= 7; n++) {
+            for (int n = 1; n <= 8; n++) {
                 var m = new MainWindow(new Settings { Folder = @"D:\Videos" });
                 m.Window.ShowActivated = false; m.Window.Left = -3000; m.Window.Show();
                 m.Demo(n);
