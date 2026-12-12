@@ -27,14 +27,53 @@ namespace JupJup {
                 }
                 return Screenshots(args[1]);
             }
+            if (args.Length == 2 && args[0] == "--check-preview") return CheckPreview(args[1]);
             var app = new Application();
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => { var ex = e.ExceptionObject as Exception; if (ex != null) ErrorLog.Write(ex); };
+            app.DispatcherUnhandledException += (s, e) => {
+                // Report and keep going; only a run of errors in quick succession (an error every frame) closes the app.
+                var now = DateTime.UtcNow;
+                if ((now - lastError).TotalSeconds > 10) errorRun = 0;
+                lastError = now; errorRun++;
+                string log = ErrorLog.Write(e.Exception);
+                MessageBox.Show(Strings.Crashed(e.Exception.Message, ErrorLog.Where(e.Exception), log), Strings.AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
+                e.Handled = errorRun <= 3;
+            };
             try {
                 var settings = Settings.Load(Settings.DefaultPath);
                 Strings.Apply(settings.Language);
                 var main = new MainWindow(settings);
                 main.Window.ContentRendered += delegate { main.Start(); };
                 return app.Run(main.Window);
-            } catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, Strings.AppName); return 1; }
+            } catch (Exception ex) {
+                string log = ErrorLog.Write(ex);
+                MessageBox.Show(Strings.Crashed(ex.GetBaseException().Message, ErrorLog.Where(ex.GetBaseException()), log), Strings.AppName);
+                return 1;
+            }
+        }
+
+        private static DateTime lastError = DateTime.MinValue;
+        private static int errorRun;
+
+        // Presses "Play part" on sample data with links that can't play, so the preview's error paths run on a real Windows.
+        // Writes what happened to <dir>/check-preview.txt; errors also go to the usual error.log.
+        private static int CheckPreview(string dir) {
+            Directory.CreateDirectory(dir);
+            var log = new System.Text.StringBuilder();
+            var app = new Application();
+            app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            app.DispatcherUnhandledException += (s, e) => { log.AppendLine("UNHANDLED " + e.Exception); ErrorLog.Write(e.Exception); e.Handled = true; };
+            foreach (string url in new[] { "https://example.invalid/preview.mp4", null }) {
+                try {
+                    var m = new MainWindow(new Settings { Folder = Path.GetTempPath() });
+                    m.Window.ShowActivated = false; m.Window.Left = -3000; m.Window.Show();
+                    log.AppendLine("== preview url: " + (url ?? "(none)"));
+                    log.AppendLine(m.CheckPreview(url, 14));
+                    m.Window.Close();
+                } catch (Exception ex) { log.AppendLine("THROWN " + ex); }
+            }
+            File.WriteAllText(Path.Combine(dir, "check-preview.txt"), log.ToString());
+            return log.ToString().Contains("UNHANDLED") || log.ToString().Contains("THROWN") ? 3 : 0;
         }
 
         // Renders screens 1-8 with sample data so the look can be checked without network or clicks.

@@ -120,6 +120,15 @@ namespace JupJup {
         public static string PreviewFailed(string detail) {
             return T("미리보기를 열지 못했어요. 다운로드는 그대로 할 수 있어요.\n", "Couldn't open the preview. You can still download.\n") + detail;
         }
+        public static string Crashed(string message, string where, string logPath) {
+            return T("예상하지 못한 오류가 났어요.\n", "Something unexpected went wrong.\n") + ErrorDetails(message, where, logPath);
+        }
+        /// <summary>The message, where it happened and where the full details were written.</summary>
+        public static string ErrorDetails(string message, string where, string logPath) {
+            return message
+                + (string.IsNullOrEmpty(where) ? "" : "\n" + where)
+                + (string.IsNullOrEmpty(logPath) ? "" : T("\n자세한 내용: ", "\nDetails: ") + logPath);
+        }
         public static string BadTime { get { return T("시간은 1:30이나 1:02:30처럼 적어 주세요.", "Type a time like 1:30 or 1:02:30."); } }
 
         // ---- settings window ----

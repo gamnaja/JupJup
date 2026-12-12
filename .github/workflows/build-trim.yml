@@ -43,6 +43,18 @@ jobs:
             if (Test-Path "$dir/error.txt") { "::warning title=screenshots::" + ((Get-Content "$dir/error.txt" -Raw) -replace '\r?\n', ' | ') }
           }
 
+      - name: Preview check
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $dir = Join-Path $PWD 'out/check'
+          $p = Start-Process -FilePath (Join-Path $PWD 'out/JupJup.exe') -ArgumentList '--check-preview', $dir -Wait -PassThru
+          $log = Join-Path $env:LOCALAPPDATA 'JupJup/error.log'
+          if (Test-Path $log) { Copy-Item $log $dir }
+          "::notice title=preview check::exit $($p.ExitCode)"
+          if (Test-Path "$dir/check-preview.txt") { "::notice title=preview check::" + ((Get-Content "$dir/check-preview.txt" -Raw) -replace '\r?\n', ' | ') }
+          if (Test-Path "$dir/error.log") { "::warning title=error log::" + ((Get-Content "$dir/error.log" -Raw) -replace '\r?\n', ' | ') }
+
       - uses: actions/upload-artifact@v4
         with:
           name: JupJup-trim-section
@@ -50,4 +62,5 @@ jobs:
             out/JupJup.exe
             out/test-log.txt
             out/shots/
+            out/check/
           retention-days: 30

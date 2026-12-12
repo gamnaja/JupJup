@@ -50,31 +50,31 @@ namespace JupJup {
             Get<Border>("RangeHost").Child = range;
 
             playTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-            playTimer.Tick += delegate { OnPlayTick(); };
+            playTimer.Tick += delegate { Safe(OnPlayTick); };
             openTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
-            openTimer.Tick += delegate { openTimer.Stop(); if (playing && !playingClip) StreamFailed(); };
+            openTimer.Tick += delegate { openTimer.Stop(); Safe(() => { if (playing && !playingClip) StreamFailed(); }); };
 
             trimBtn.Click += delegate { if (trimOpen) CloseTrim(); else OpenTrim(); };
-            playBtn.Click += delegate { if (playing || preparing) StopPlayback(); else StartPlayback(); };
-            screen.MouseLeftButtonUp += (s, e) => { e.Handled = true; if (playing || preparing) StopPlayback(); else StartPlayback(); };
+            playBtn.Click += delegate { Safe(TogglePlayback); };
+            screen.MouseLeftButtonUp += (s, e) => { e.Handled = true; Safe(TogglePlayback); };
             range.HandleMoved += (isStart, t) => MoveHandle(isStart, Section.Snap(t, info.DurationSec));
             range.SeekRequested += t => MoveHandle(Math.Abs(t - section.Start) <= Math.Abs(t - section.End), Section.Snap(t, info.DurationSec));
 
             HookTimeBox(startBox, true); HookTimeBox(endBox, false);
 
-            player.MediaOpened += delegate {
+            player.MediaOpened += delegate { Safe(() => {
                 openTimer.Stop();
                 mediaOpen = true;
                 if (pendingSeek >= 0) { player.Position = TimeSpan.FromSeconds(pendingSeek); pendingSeek = -1; }
-            };
-            player.MediaEnded += delegate { if (playing) NextPart(); };
-            player.MediaFailed += (s, e) => {
+            }); };
+            player.MediaEnded += delegate { Safe(() => { if (playing) NextPart(); }); };
+            player.MediaFailed += (s, e) => Safe(() => {
                 openTimer.Stop();
                 if (!playing) return;
                 if (!playingClip) { StreamFailed(); return; }
                 StopPlayback();
                 ShowMessage(Strings.PreviewFailed(e.ErrorException == null ? "" : e.ErrorException.Message), "!", "#C0392B");
-            };
+            });
             Window.Closed += delegate {
                 StopPlayback();
                 try { player.Close(); } catch (InvalidOperationException) { }
@@ -240,6 +240,19 @@ namespace JupJup {
             playText.Text = busy ? Strings.Pause : Strings.PlayPart;
         }
 
+        private void TogglePlayback() { if (playing || preparing) StopPlayback(); else StartPlayback(); }
+
+        /// <summary>The preview must never take the app down: anything unexpected stops it, is logged, and is shown under the panel.</summary>
+        private void Safe(Action a) {
+            try { a(); }
+            catch (Exception ex) {
+                string log = ErrorLog.Write(ex);
+                try { StopPlayback(); } catch (Exception) { }
+                try { SetVisible(player, false); SetVisible(still, true); } catch (Exception) { }
+                ShowMessage(Strings.PreviewFailed(Strings.ErrorDetails(ex.Message, ErrorLog.Where(ex), log)), "!", "#C0392B");
+            }
+        }
+
         private void StartPlayback() {
             if (section == null || state == UiState.Saving) return;
             var want = new SectionRange { Start = section.Start, End = section.End };
@@ -255,6 +268,24 @@ namespace JupJup {
                 }
             }
             FetchAndPlay(want);
+        }
+
+        /// <summary>For --check-preview: opens the panel on sample data, presses Play part, waits, and says what it saw.</summary>
+        internal string CheckPreview(string previewUrl, int seconds) {
+            Demo(8);
+            info.PreviewUrl = previewUrl;
+            var steps = new System.Text.StringBuilder();
+            playBtn.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            steps.AppendLine("after press: playing=" + playing + " preparing=" + preparing);
+            var frame = new DispatcherFrame();
+            var stop = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
+            stop.Tick += delegate { stop.Stop(); frame.Continue = false; };
+            stop.Start();
+            Dispatcher.PushFrame(frame);
+            steps.AppendLine("after wait: playing=" + playing + " preparing=" + preparing + " streamFailed=" + streamFailed);
+            steps.Append("message: " + (messageBox.Visibility == Visibility.Visible ? message.Text : "(none)"));
+            StopPlayback();
+            return steps.ToString();
         }
 
         private static bool SameRange(SectionRange a, SectionRange b) { return a != null && b != null && a.Start == b.Start && a.End == b.End; }
@@ -323,7 +354,7 @@ namespace JupJup {
             clipPaths = paths; clipFor = want;
             if (!SameRange(section, want) || state == UiState.Saving) { ShowPlayButton(); return; }
             parts = fetch; playingClip = true;
-            PlayPart(0);
+            Safe(() => PlayPart(0));
         }
 
         private void OnPlayTick() {
