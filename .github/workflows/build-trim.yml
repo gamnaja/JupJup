@@ -18,7 +18,11 @@ jobs:
 
       - name: Build
         shell: pwsh
-        run: ./build.ps1
+        run: |
+          try { ./build.ps1 *>&1 | Tee-Object -FilePath build-log.txt } catch { "$_" | Out-File -Append build-log.txt }
+          # Compiler errors as annotations, readable on the run page without the log.
+          Get-Content build-log.txt | Where-Object { $_ -match 'error CS' } | ForEach-Object { "::error title=build::$_" }
+          if (-not (Test-Path out/JupJup.exe)) { exit 1 }
 
       - name: Test
         id: test
