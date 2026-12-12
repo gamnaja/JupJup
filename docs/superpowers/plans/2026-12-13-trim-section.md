@@ -42,7 +42,7 @@
 ### Task 3: Storyboard + preview stream from lookup JSON
 **Files:** Create `src/Storyboard.cs`; Modify `src/Probe.cs` (fill `PreviewUrl`, `Storyboard` in `FromYtDlpJson`); Test `tests/StoryboardTests.cs`
 **Produces:** class `Storyboard { int Columns, Rows, TileWidth, TileHeight; List<StoryboardSheet> Sheets; }`, `StoryboardSheet { string Url; double Start, Duration; }`, `static Storyboard Storyboard.FromFormats(ArrayList formats)` (largest `sb*`/mhtml format with rows, columns, fragments), `StoryboardTile Storyboard.TileAt(double t)` → `{ int Sheet, Column, Row }`, `static string Probe.PreviewStreamUrl(ArrayList formats)` (muxed avc1+mp4a, https, height ≤ 480, closest to 360; null if none).
-- [ ] Tests (inline JSON): 3x3 sheets of 18 s each → TileAt(0)=(0,0,0), TileAt(19)=(1,0,0) wait (19-18)/2=0 → (1,0,0); TileAt(23)=(1,2,0); TileAt(35.9)=(1,2,2); past end → last sheet clamped tile. Picks sb0 over sb1. No storyboard → null. PreviewStreamUrl picks the 360p muxed format over 240p, ignores video-only avc1 and m3u8; mv.json fixture → null.
+- [ ] Tests (inline JSON): 3x3 sheets of 18 s each → TileAt(0)=(0,0,0), TileAt(19)=(1,0,0); TileAt(23)=(1,2,0); TileAt(35.9)=(1,2,2); past end → last sheet clamped tile. Picks sb0 over sb1. No storyboard → null. PreviewStreamUrl picks the 360p muxed format over 240p, ignores video-only avc1 and m3u8; mv.json fixture → null.
 - [ ] Fail → implement → pass → commit.
 
 ### Task 4: Section download args and names
