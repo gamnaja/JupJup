@@ -276,16 +276,32 @@ namespace JupJup {
             try { a(); }
             catch (Exception ex) {
                 string log = ErrorLog.Write(ex);
-                // WPF's media player itself failed: from now on the preview opens outside the window.
-                if (ex.StackTrace != null && ex.StackTrace.Contains("System.Windows.Media.MediaPlayer")) {
-                    inWindow = false;
-                    // Off the screen at once, or WPF opens it again when it is loaded and fails outside this guard.
-                    try { if (player != null) { ((Panel)screen).Children.Remove(player); player.Source = null; player = null; mediaOpen = false; } } catch (Exception) { }
-                }
+                bool media = ex.StackTrace != null && (ex.StackTrace.Contains("System.Windows.Media.MediaPlayer") || ex.StackTrace.Contains("AVElementHelper"));
+                bool wasStream = !playingClip;
                 try { StopPlayback(); } catch (Exception) { }
-                try { if (player != null) SetVisible(player, false); SetVisible(still, true); } catch (Exception) { }
+                if (media) {
+                    // Off the screen at once, or WPF opens it again when it is loaded and fails outside this guard.
+                    DropPlayer();
+                    if (section != null && state != UiState.Saving) {
+                        var want = new SectionRange { Start = section.Start, End = section.End };
+                        // WPF couldn't open YouTube's stream (seen as NullReferenceException inside WPF): play a small download instead.
+                        // If even a downloaded clip fails, the clip opens in the PC's own player.
+                        if (wasStream) streamFailed = true; else { inWindow = false; clipPaths = null; clipFor = null; }
+                        FetchAndPlay(want);
+                        return;
+                    }
+                }
+                try { SetVisible(still, true); } catch (Exception) { }
                 ShowMessage(Strings.PreviewFailed(Strings.ErrorDetails(ex.Message, ErrorLog.Where(ex), log)), "!", "#C0392B");
             }
+        }
+
+        private void DropPlayer() {
+            if (player == null) return;
+            var p = player;
+            player = null; mediaOpen = false; pendingSeek = -1;
+            try { ((Panel)screen).Children.Remove(p); } catch (Exception) { }
+            try { p.Source = null; } catch (Exception) { }
         }
 
         private void StartPlayback() {
@@ -311,14 +327,18 @@ namespace JupJup {
             FetchAndPlay(want);
         }
 
-        /// <summary>For --check-preview: opens the panel on sample data, presses Play part, waits, and says what it saw.</summary>
         private bool checking;                        // --check-preview: never open other programs
 
-        internal string CheckPreview(string previewUrl, int seconds, bool forceInWindow) {
+        /// <summary>For --check-preview: opens the panel on sample data, presses Play part, waits, and says what it saw.</summary>
+        internal string CheckPreview(string previewUrl, int seconds, bool forceInWindow, string localClip) {
             checking = true;
             if (forceInWindow) inWindow = true;
             Demo(8);
             info.PreviewUrl = previewUrl;
+            if (localClip != null) {
+                MoveHandle(false, 95);    // short enough to be one part
+                clipPaths = new List<string> { localClip }; clipFor = new SectionRange { Start = section.Start, End = section.End };
+            }
             var steps = new System.Text.StringBuilder();
             playBtn.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             steps.AppendLine("in window: " + PlaysInWindow());
@@ -328,7 +348,7 @@ namespace JupJup {
             stop.Tick += delegate { stop.Stop(); frame.Continue = false; };
             stop.Start();
             Dispatcher.PushFrame(frame);
-            steps.AppendLine("after wait: playing=" + playing + " preparing=" + preparing + " streamFailed=" + streamFailed);
+            steps.AppendLine("after wait: playing=" + playing + " preparing=" + preparing + " streamFailed=" + streamFailed + " mediaOpen=" + mediaOpen + " inWindow=" + inWindow);
             steps.Append("message: " + (messageBox.Visibility == Visibility.Visible ? message.Text : "(none)"));
             StopPlayback();
             return steps.ToString();
@@ -339,6 +359,7 @@ namespace JupJup {
         /// <summary>Plays entry i of parts: a seek in the stream, or the matching downloaded clip.</summary>
         private void PlayPart(int i) {
             partIndex = i;
+            EnsurePlayer();
             if (playingClip) {
                 var uri = new Uri(clipPaths[i]);
                 if (player.Source == null || player.Source != uri) { mediaOpen = false; player.Source = uri; }

@@ -70,14 +70,22 @@ namespace JupJup {
             System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             app.DispatcherUnhandledException += (s, e) => { bad = true; log("UNHANDLED " + e.Exception); ErrorLog.Write(e.Exception); e.Handled = true; };
             // The last case forces playback inside the window even without Windows Media Player, to see how WPF fails there.
-            foreach (string c in new[] { "https://example.invalid/preview.mp4", "", "force:https://example.invalid/preview.mp4" }) {
+            // A second of silence, to see whether a file on disk plays inside the window.
+            string wav = Path.Combine(dir, "silence.wav");
+            using (var w = new BinaryWriter(File.Create(wav))) {
+                int rate = 8000, n = rate * 2;
+                w.Write(new[] { 'R', 'I', 'F', 'F' }); w.Write(36 + n); w.Write(new[] { 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ' });
+                w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+                w.Write(new[] { 'd', 'a', 't', 'a' }); w.Write(n); w.Write(new byte[n]);
+            }
+            foreach (string c in new[] { "https://example.invalid/preview.mp4", "", "force:https://example.invalid/preview.mp4", "clip:" }) {
                 try {
-                    bool force = c.StartsWith("force:", StringComparison.Ordinal);
-                    string url = force ? c.Substring(6) : c;
+                    bool force = c.StartsWith("force:", StringComparison.Ordinal), clip = c == "clip:";
+                    string url = force ? c.Substring(6) : clip ? "" : c;
                     var m = new MainWindow(new Settings { Folder = Path.GetTempPath() });
                     m.Window.ShowActivated = false; m.Window.Left = -3000; m.Window.Show();
-                    log("== preview url: " + (url == "" ? "(none)" : url) + (force ? " (forced inside the window)" : ""));
-                    log(m.CheckPreview(url == "" ? null : url, 14, force));
+                    log("== preview url: " + (url == "" ? "(none)" : url) + (force ? " (forced inside the window)" : "") + (clip ? " (local clip)" : ""));
+                    log(m.CheckPreview(url == "" ? null : url, clip ? 4 : 14, force, clip ? wav : null));
                     m.Window.Close();
                     GC.Collect(); GC.WaitForPendingFinalizers();
                     log("closed");
