@@ -26,7 +26,11 @@ jobs:
         continue-on-error: true
         run: |
           ./test.ps1 *>&1 | Tee-Object -FilePath out/test-log.txt
-          exit $LASTEXITCODE
+          $code = $LASTEXITCODE
+          # Failed tests and the total as annotations, readable on the run page without the log.
+          Get-Content out/test-log.txt | Where-Object { $_ -match '^FAIL ' } | ForEach-Object { "::warning title=test::$_" }
+          Get-Content out/test-log.txt | Where-Object { $_ -match 'passed, .* failed' } | ForEach-Object { "::notice title=tests::$_" }
+          exit $code
 
       - name: Screenshots
         shell: pwsh
@@ -35,7 +39,8 @@ jobs:
           foreach ($lang in 'ko', 'en') {
             $dir = Join-Path $PWD "out/shots/$lang"
             $p = Start-Process -FilePath (Join-Path $PWD 'out/JupJup.exe') -ArgumentList '--screenshot', $dir, '--lang', $lang -Wait -PassThru
-            "screenshots $lang exit $($p.ExitCode)"
+            "::notice title=screenshots::$lang exit $($p.ExitCode), $((Get-ChildItem $dir -Filter *.png -ErrorAction SilentlyContinue).Count) png"
+            if (Test-Path "$dir/error.txt") { "::warning title=screenshots::" + ((Get-Content "$dir/error.txt" -Raw) -replace '\r?\n', ' | ') }
           }
 
       - uses: actions/upload-artifact@v4
