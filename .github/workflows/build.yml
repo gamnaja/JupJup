@@ -1,10 +1,10 @@
-# Builds the trim-section branch on Windows and keeps the exe, test log and screenshots as a run artifact.
+# Builds main on Windows and keeps the exe, test log, screenshots and preview check as a run artifact.
 # It publishes nothing: no release, no tag.
-name: build (trim section)
+name: build
 
 on:
   push:
-    branches: [feature/trim-section]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -61,7 +61,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: JupJup-trim-section
+          name: JupJup
           path: |
             out/JupJup.exe
             out/test-log.txt
