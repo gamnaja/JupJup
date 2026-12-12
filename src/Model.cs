@@ -22,6 +22,12 @@ namespace JupJup {
         public string Mode;           // video | audio
         public QualityOption Quality;
         public string AudioFormat;    // mp3 | wav | original
+        public SectionRange Section;  // null = the whole video
+    }
+
+    internal sealed class SectionRange {
+        public double Start;          // seconds
+        public double End;
     }
 
     internal sealed class SavedFile {
@@ -57,5 +63,6 @@ namespace JupJup {
         public string Error;
         public string AudioFormatId;
         public string AudioCodec;
+        public string PreviewUrl;     // muxed low-quality H.264+AAC stream, null if YouTube gave none
     }
 }
