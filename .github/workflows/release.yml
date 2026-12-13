@@ -1,14 +1,10 @@
-# Publishes a release when someone runs it by hand from the Actions tab (Run workflow).
-# It builds the release files with package.ps1, checks that the exe's version matches the version
-# typed in, and publishes tag v<version> on this commit with .github/release-notes/v<version>.md.
+# Publishes a release when someone runs it by hand from the Actions tab (Run workflow, nothing to type).
+# It builds the release files with package.ps1, takes the version from the exe (AssemblyVersion in
+# src/Program.cs), and publishes tag v<version> on this commit with .github/release-notes/v<version>.md.
 name: release
 
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version to publish, like 1.0.2 (must match AssemblyVersion in src/Program.cs)'
-        required: true
 
 permissions:
   contents: write
@@ -21,14 +17,13 @@ jobs:
 
       - name: Package
         shell: pwsh
-        env:
-          VERSION: ${{ inputs.version }}
         run: |
           ./package.ps1 *>&1 | Tee-Object -FilePath package-log.txt
           Get-Content package-log.txt | Where-Object { $_ -match 'error CS' } | ForEach-Object { "::error title=build::$_" }
           if (-not (Test-Path out/release/JupJup.exe)) { exit 1 }
-          $exeVersion = (Get-Item out/release/JupJup.exe).VersionInfo.ProductVersion
-          if ($exeVersion -ne "$env:VERSION.0" -and $exeVersion -ne $env:VERSION) { "::error title=version::Typed $env:VERSION but the exe is $exeVersion"; exit 1 }
+          $v = [Version](Get-Item out/release/JupJup.exe).VersionInfo.ProductVersion
+          $env:VERSION = "$($v.Major).$($v.Minor).$($v.Build)"
+          "VERSION=$env:VERSION" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           if (-not (Test-Path ".github/release-notes/v$env:VERSION.md")) { "::error title=notes::.github/release-notes/v$env:VERSION.md is missing"; exit 1 }
           "::notice title=package::v$env:VERSION, sha256 $((Get-Content out/release/SHA256SUMS.txt -Raw).Trim())"
 
@@ -44,6 +39,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
         run: |
+          gh release view "v$env:VERSION" *> $null
+          if ($LASTEXITCODE -eq 0) { "::error title=release::v$env:VERSION is already released. Raise AssemblyVersion first."; exit 1 }
           gh release create "v$env:VERSION" out/release/JupJup.exe out/release/SHA256SUMS.txt --target $env:GITHUB_SHA --title "JupJup $env:VERSION" --notes-file ".github/release-notes/v$env:VERSION.md"
