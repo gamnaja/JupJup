@@ -1,10 +1,14 @@
-# Runs when a version tag (v1.2.3) is pushed: builds the release files with package.ps1 and
-# puts them on a draft release for that tag. The draft is checked and published by hand.
+# Publishes a release when someone runs it by hand from the Actions tab (Run workflow).
+# It builds the release files with package.ps1, checks that the exe's version matches the version
+# typed in, and publishes tag v<version> on this commit with .github/release-notes/v<version>.md.
 name: release
 
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish, like 1.0.2 (must match AssemblyVersion in src/Program.cs)'
+        required: true
 
 permissions:
   contents: write
@@ -17,14 +21,16 @@ jobs:
 
       - name: Package
         shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           ./package.ps1 *>&1 | Tee-Object -FilePath package-log.txt
           Get-Content package-log.txt | Where-Object { $_ -match 'error CS' } | ForEach-Object { "::error title=build::$_" }
           if (-not (Test-Path out/release/JupJup.exe)) { exit 1 }
-          $version = (Get-Item out/release/JupJup.exe).VersionInfo.ProductVersion
-          $tag = $env:GITHUB_REF_NAME
-          "::notice title=package::$tag, exe version $version, sha256 $((Get-Content out/release/SHA256SUMS.txt -Raw).Trim())"
-          if ("v$version" -notlike "$tag*") { "::error title=version::Tag $tag does not match exe version $version"; exit 1 }
+          $exeVersion = (Get-Item out/release/JupJup.exe).VersionInfo.ProductVersion
+          if ($exeVersion -ne "$env:VERSION.0" -and $exeVersion -ne $env:VERSION) { "::error title=version::Typed $env:VERSION but the exe is $exeVersion"; exit 1 }
+          if (-not (Test-Path ".github/release-notes/v$env:VERSION.md")) { "::error title=notes::.github/release-notes/v$env:VERSION.md is missing"; exit 1 }
+          "::notice title=package::v$env:VERSION, sha256 $((Get-Content out/release/SHA256SUMS.txt -Raw).Trim())"
 
       - name: Test
         shell: pwsh
@@ -34,10 +40,10 @@ jobs:
           Get-Content out/test-log.txt | Where-Object { $_ -match '^FAIL ' } | ForEach-Object { "::warning title=test::$_" }
           Get-Content out/test-log.txt | Where-Object { $_ -match 'passed, .* failed' } | ForEach-Object { "::notice title=tests::$_" }
 
-      - name: Draft release
+      - name: Publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
         run: |
-          $tag = $env:GITHUB_REF_NAME
-          gh release create $tag out/release/JupJup.exe out/release/SHA256SUMS.txt --draft --verify-tag --title "JupJup $($tag.TrimStart('v'))" --notes "Draft: notes to be written."
+          gh release create "v$env:VERSION" out/release/JupJup.exe out/release/SHA256SUMS.txt --target $env:GITHUB_SHA --title "JupJup $env:VERSION" --notes-file ".github/release-notes/v$env:VERSION.md"
