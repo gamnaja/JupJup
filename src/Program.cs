@@ -11,8 +11,8 @@ using System.Windows.Threading;
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 [assembly: AssemblyTitle("JupJup")]
 [assembly: AssemblyProduct("JupJup")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.2.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 
 namespace JupJup {
     internal static class Program {

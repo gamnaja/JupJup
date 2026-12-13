@@ -1,0 +1,43 @@
+# Runs when a version tag (v1.2.3) is pushed: builds the release files with package.ps1 and
+# puts them on a draft release for that tag. The draft is checked and published by hand.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package
+        shell: pwsh
+        run: |
+          ./package.ps1 *>&1 | Tee-Object -FilePath package-log.txt
+          Get-Content package-log.txt | Where-Object { $_ -match 'error CS' } | ForEach-Object { "::error title=build::$_" }
+          if (-not (Test-Path out/release/JupJup.exe)) { exit 1 }
+          $version = (Get-Item out/release/JupJup.exe).VersionInfo.ProductVersion
+          $tag = $env:GITHUB_REF_NAME
+          "::notice title=package::$tag, exe version $version, sha256 $((Get-Content out/release/SHA256SUMS.txt -Raw).Trim())"
+          if ("v$version" -notlike "$tag*") { "::error title=version::Tag $tag does not match exe version $version"; exit 1 }
+
+      - name: Test
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          ./test.ps1 *>&1 | Tee-Object -FilePath out/test-log.txt
+          Get-Content out/test-log.txt | Where-Object { $_ -match '^FAIL ' } | ForEach-Object { "::warning title=test::$_" }
+          Get-Content out/test-log.txt | Where-Object { $_ -match 'passed, .* failed' } | ForEach-Object { "::notice title=tests::$_" }
+
+      - name: Draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          gh release create $tag out/release/JupJup.exe out/release/SHA256SUMS.txt --draft --verify-tag --title "JupJup $($tag.TrimStart('v'))" --notes "Draft: notes to be written."

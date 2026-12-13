@@ -19,8 +19,6 @@ Paste a link, pick a quality, click **Download**.
 That one file is the whole app. Put it in any folder you like and run it.
 Works on Windows 10 and 11 (64-bit); nothing else to install first.
 
-> [Save only a part](#save-only-a-part) below is not in a release yet. To try it now, get the [latest build](#get-the-latest-build).
-
 > The green **Code → Download ZIP** button on this page gives you the source code, not the app. You don't need it to use JupJup.
 
 ## First run
@@ -78,7 +76,7 @@ Get-FileHash .\JupJup.exe
 
 ### Get the latest build
 
-Every change pushed to `main` makes a new `JupJup.exe` on GitHub Actions. Open the newest successful run of [build in Actions](https://github.com/gamnaja/JupJup/actions/workflows/build.yml) and download **JupJup** under **Artifacts**; the exe is inside the zip. You need to be signed in to GitHub, and the file is removed after 30 days. For a finished version, use the release above.
+To try changes before they are released: every change pushed to `main` makes a new `JupJup.exe` on GitHub Actions. Open the newest successful run of [build in Actions](https://github.com/gamnaja/JupJup/actions/workflows/build.yml) and download **JupJup** under **Artifacts**; the exe is inside the zip. You need to be signed in to GitHub, and the file is removed after 30 days. For a finished version, use the release above.
 
 ### Build from source
 

@@ -19,8 +19,6 @@ JupJup은 유튜브 영상이나 소리를 원하는 폴더에 저장해 주는 
 이 파일 하나가 프로그램 전부예요. 원하는 폴더에 두고 실행하면 돼요.
 윈도우 10/11(64비트)에서 동작하고, 먼저 설치할 건 없어요.
 
-> 아래 [원하는 구간만 받기](#원하는-구간만-받기)는 아직 릴리스에 들어가지 않았어요. 지금 써 보려면 [최신 빌드](#최신-빌드-받기)를 받아 주세요.
-
 > 이 페이지의 초록색 **Code → Download ZIP** 버튼은 소스 코드를 받는 버튼이에요. 프로그램을 쓰는 데는 필요 없어요.
 
 ## 처음 실행
@@ -78,7 +76,7 @@ Get-FileHash .\JupJup.exe
 
 ### 최신 빌드 받기
 
-`main`에 바뀐 내용이 올라올 때마다 GitHub Actions가 `JupJup.exe`를 새로 만들어요. [Actions의 build](https://github.com/gamnaja/JupJup/actions/workflows/build.yml)에서 가장 위의 성공한 실행을 열고, 아래쪽 **Artifacts**의 **JupJup**을 받으면 zip 안에 exe가 있어요. GitHub에 로그인해야 받을 수 있고, 30일 뒤에 지워져요. 정식 버전은 위의 릴리스에서 받아 주세요.
+릴리스 전에 바뀐 내용을 먼저 써 보고 싶다면 이렇게 받아요. `main`에 바뀐 내용이 올라올 때마다 GitHub Actions가 `JupJup.exe`를 새로 만들어요. [Actions의 build](https://github.com/gamnaja/JupJup/actions/workflows/build.yml)에서 가장 위의 성공한 실행을 열고, 아래쪽 **Artifacts**의 **JupJup**을 받으면 zip 안에 exe가 있어요. GitHub에 로그인해야 받을 수 있고, 30일 뒤에 지워져요. 정식 버전은 위의 릴리스에서 받아 주세요.
 
 ### 직접 빌드
 
